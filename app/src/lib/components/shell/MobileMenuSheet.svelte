@@ -4,7 +4,6 @@
 	import { goto } from '$app/navigation';
 	import { auth, signOut } from '$lib/auth/session.svelte';
 	import { motion } from '$lib/motion';
-	import { THEME_LABELS, theme } from '$lib/theme/theme.svelte';
 	import Avatar from '../account/Avatar.svelte';
 	import Icon from '../ui/Icon.svelte';
 	import MadeByCredit from './MadeByCredit.svelte';
@@ -130,25 +129,7 @@
 				<Icon name="settings" size={18} />
 				Settings
 			</a>
-			<div class="{row} justify-between hover:bg-transparent">
-				<span class="flex items-center gap-3 text-content">
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						aria-hidden="true"
-					>
-						<circle cx="12" cy="12" r="8.5" />
-						<path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
-					</svg>
-					Theme
-					<span class="text-xs text-muted">{THEME_LABELS[theme.current]}</span>
-				</span>
-				<ThemeSwitch showLabel={false} />
-			</div>
+			<ThemeSwitch iconSize={18} class="min-h-12 gap-3 px-3 text-sm hover:bg-surface-raised" />
 			<button type="button" class="{row} text-muted" disabled={leaving} onclick={leave}>
 				{#if leaving}<Spinner size={18} />{:else}<Icon name="signout" size={18} />{/if}
 				Sign out

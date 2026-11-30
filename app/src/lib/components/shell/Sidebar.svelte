@@ -102,10 +102,10 @@
 		<SidebarUser {open} {username} {avatarUrl} current={isCurrent('/settings')} />
 	</div>
 
-	<div class="flex flex-col gap-1 px-4.5 py-3">
-		<ThemeSwitch showLabel={open} />
+	<div class="flex flex-col gap-2 px-2.5 py-3">
+		<ThemeSwitch compact={!open} class="gap-2.5 px-2.75 py-1.75 text-sm hover:bg-surface" />
 		{#if open}
-			<MadeByCredit />
+			<div class="px-2"><MadeByCredit /></div>
 		{/if}
 	</div>
 </aside>

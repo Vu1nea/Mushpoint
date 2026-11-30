@@ -11,6 +11,8 @@ import {
  * Each entry is the inner markup of a 24x24 SVG, copied from the reference design
  * (`Mushtrack Static Design/Goal Tracker.dc.html`). Shapes use `currentColor` and
  * inherit stroke width from `Icon.svelte`, so a set only describes geometry.
+ * `sun` and `moon` are the exception: they come from Lucide (https://lucide.dev,
+ * ISC license).
  */
 export type AppIconName =
 	| 'dashboard'
@@ -30,7 +32,9 @@ export type AppIconName =
 	| 'chevrons-right'
 	| 'chevrons-left'
 	| 'search'
-	| 'filter';
+	| 'filter'
+	| 'sun'
+	| 'moon';
 
 export type IconName = DesignIconName | AppIconName;
 
@@ -53,7 +57,9 @@ const appIcons: Record<AppIconName, string> = {
 	'chevrons-right': `<path d="M5 5l7 7-7 7"/><path d="M12 5l7 7-7 7"/>`,
 	'chevrons-left': `<path d="M19 5l-7 7 7 7"/><path d="M12 5l-7 7 7 7"/>`,
 	search: `<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>`,
-	filter: `<path d="M4 5h16l-6 7.5V19l-4-2v-4.5L4 5z"/>`
+	filter: `<path d="M4 5h16l-6 7.5V19l-4-2v-4.5L4 5z"/>`,
+	sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>`,
+	moon: `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`
 };
 
 function isAppIcon(name: IconName): name is AppIconName {
