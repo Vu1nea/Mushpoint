@@ -102,19 +102,15 @@ test('the vision board is one h1 with an add action and an empty message for a n
 	await expect(page.getByRole('button', { name: 'Add your first item' })).toBeVisible();
 });
 
-test('the tasks screen defaults to the list with its four columns', async ({ page }) => {
+test('the tasks screen defaults to the list, with an empty state for a new user', async ({
+	page
+}) => {
 	await page.goto('/tasks');
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 	await expect(page.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
-	const table = page.getByRole('table', { name: 'Tasks' });
-	for (const column of ['Task', 'Goal', 'Due', 'Status']) {
-		// Goal and Due hide below the md breakpoint; assert them on desktop only.
-		if (column === 'Goal' || column === 'Due') {
-			if ((page.viewportSize()?.width ?? 0) < 768) continue;
-		}
-		await expect(table.getByRole('columnheader', { name: column, exact: true })).toBeVisible();
-	}
+	await expect(page.getByText('No tasks yet.')).toBeVisible();
+	await expect(page.getByText('Add one to get going.')).toBeVisible();
 	await expect(page.getByRole('searchbox', { name: 'Search tasks' })).toBeVisible();
 });
 

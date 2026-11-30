@@ -8,6 +8,7 @@
 	import { displayColumn, isInertToday } from '$lib/taskList';
 	import DashboardSectionTitle from './DashboardSectionTitle.svelte';
 	import DashboardTaskToggle from './DashboardTaskToggle.svelte';
+	import TasksEmptyState from '../tasks/TasksEmptyState.svelte';
 
 	interface Props {
 		tasks: TaskSummary[];
@@ -81,35 +82,41 @@
 	</div>
 
 	<div class="dash-table relative dash-pad pb-2">
-		<DataTable {columns} {rows} rowKey={(task) => task.id} {empty} ariaLabel="Tasks due today">
-			{#snippet cell(task, key)}
-				{#if key === 'title'}
-					<div class="flex items-center gap-2.5">
-						<DashboardTaskToggle
-							{task}
-							disabled={isInertToday(task)}
-							{onMutated}
-							{onError}
-							onDone={(value) => (ticked[task.id] = value)}
-						/>
-						<div class="min-w-0">
-							<p class="truncate {isDone(task) ? 'text-muted line-through' : ''}">{task.title}</p>
-							{#if task.goalId && goalTitle.get(task.goalId)}
-								<a
-									href="/goals/{task.goalId}"
-									class="block truncate text-xs text-muted hover:text-content focus-visible:outline-2 focus-visible:outline-accent"
-								>
-									{goalTitle.get(task.goalId)}
-								</a>
-							{/if}
+		{#if rows.length === 0}
+			<TasksEmptyState message={empty} compact />
+		{:else}
+			<DataTable {columns} {rows} rowKey={(task) => task.id} empty="" ariaLabel="Tasks due today">
+				{#snippet cell(task, key)}
+					{#if key === 'title'}
+						<div class="flex items-center gap-2.5">
+							<DashboardTaskToggle
+								{task}
+								disabled={isInertToday(task)}
+								{onMutated}
+								{onError}
+								onDone={(value) => (ticked[task.id] = value)}
+							/>
+							<div class="min-w-0">
+								<p class="truncate {isDone(task) ? 'text-muted line-through' : ''}">{task.title}</p>
+								{#if task.goalId && goalTitle.get(task.goalId)}
+									<a
+										href="/goals/{task.goalId}"
+										class="block truncate text-xs text-muted hover:text-content focus-visible:outline-2 focus-visible:outline-accent"
+									>
+										{goalTitle.get(task.goalId)}
+									</a>
+								{/if}
+							</div>
 						</div>
-					</div>
-				{:else}
-					<span class="text-xs {dueTone(task.dueDate) === 'overdue' ? 'text-warn' : 'text-muted'}">
-						{task.recurrence ? 'Repeats' : dueLabel(task.dueDate)}
-					</span>
-				{/if}
-			{/snippet}
-		</DataTable>
+					{:else}
+						<span
+							class="text-xs {dueTone(task.dueDate) === 'overdue' ? 'text-warn' : 'text-muted'}"
+						>
+							{task.recurrence ? 'Repeats' : dueLabel(task.dueDate)}
+						</span>
+					{/if}
+				{/snippet}
+			</DataTable>
+		{/if}
 	</div>
 </section>

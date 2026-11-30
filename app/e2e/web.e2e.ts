@@ -100,6 +100,13 @@ test('the task list filters by status, offers Edit and Delete, and contains a lo
 		const table = page.getByRole('table', { name: 'Tasks' });
 		const row = table.getByRole('row').filter({ hasText: prefix });
 		await expect(row).toBeVisible();
+		for (const column of ['Task', 'Goal', 'Due', 'Status']) {
+			// Goal and Due hide below the md breakpoint; assert them on desktop only.
+			if (column === 'Goal' || column === 'Due') {
+				if ((page.viewportSize()?.width ?? 0) < 768) continue;
+			}
+			await expect(table.getByRole('columnheader', { name: column, exact: true })).toBeVisible();
+		}
 
 		// The sheet never scrolls sideways, at desktop width or phone width.
 		for (const width of [1440, 390]) {
@@ -121,7 +128,7 @@ test('the task list filters by status, offers Edit and Delete, and contains a lo
 		await filter.getByRole('radio', { name: /^All/ }).click();
 
 		await page.getByRole('searchbox', { name: 'Search tasks' }).fill('no-such-task-zzz');
-		await expect(table.getByText('No tasks match.')).toBeVisible();
+		await expect(page.getByText('No tasks match.')).toBeVisible();
 		await page.getByRole('searchbox', { name: 'Search tasks' }).fill('');
 
 		await table.getByRole('button', { name: actions }).click();

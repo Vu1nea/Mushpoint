@@ -188,6 +188,11 @@
 					onEditTask={edit}
 					onDeleteTask={(task) => (deletingTask = task)}
 				/>
+					onCreate={() => newTask()}
+					onClear={() => {
+						listStatus = 'all';
+						listQuery = '';
+					}}
 			{:else if view === 'board'}
 				<KanbanBoard
 					toolbar={false}

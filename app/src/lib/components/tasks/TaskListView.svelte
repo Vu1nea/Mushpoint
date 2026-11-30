@@ -13,7 +13,9 @@
 	import { statusTone } from '$lib/statusTone';
 	import { displayColumn, filterTasks, isInertToday, type TaskListStatus } from '$lib/taskList';
 	import DashboardTaskToggle from '../dashboard/DashboardTaskToggle.svelte';
-	import { DUE_CLASSES } from '../ui';
+	import { button, DUE_CLASSES } from '../ui';
+	import Icon from '../ui/Icon.svelte';
+	import TasksEmptyState from './TasksEmptyState.svelte';
 
 	interface Props {
 		tasks: TaskSummary[];
@@ -26,6 +28,9 @@
 		onError: (error: unknown) => void;
 		onEditTask: (task: TaskSummary) => void;
 		onDeleteTask: (task: TaskSummary) => void;
+		onCreate: () => void;
+		/** Resets the status tab and search. */
+		onClear: () => void;
 	}
 
 	let {
@@ -37,14 +42,14 @@
 		onMutated,
 		onError,
 		onEditTask,
-		onDeleteTask
+		onDeleteTask,
+		onCreate,
+		onClear
 	}: Props = $props();
 
 	const rows = $derived(filterTasks(tasks, { status, query }));
 	const goalTitle = $derived(new Map(goals.map((goal) => [goal.id, goal.title])));
 	const subgoalTitle = $derived(new Map(subgoals.map((subgoal) => [subgoal.id, subgoal.title])));
-
-	const empty = $derived(tasks.length === 0 ? 'No tasks yet.' : 'No tasks match.');
 
 	const columns = [
 		{ key: 'title', label: 'Task' },
@@ -70,65 +75,80 @@
 </script>
 
 <div class="page-gutter [&_[role=row]:not(:first-child)]:rounded-control">
-	<DataTable
-		{columns}
-		{rows}
-		rowKey={(task) => task.id}
-		{empty}
-		ariaLabel="Tasks"
-		onRowClick={onEditTask}
-	>
-		{#snippet cell(task, key)}
-			{#if key === 'title'}
-				<div class="flex items-center gap-2.5">
-					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-					<span class="shrink-0" onclick={(event) => event.stopPropagation()}>
-						<DashboardTaskToggle
-							{task}
-							disabled={isInertToday(task)}
-							{onMutated}
-							{onError}
-							onDone={(value) => (ticked[task.id] = value)}
-						/>
-					</span>
-					<div class="min-w-0">
-						<p
-							class="line-clamp-2 whitespace-normal {shownColumn(task) === 'done'
-								? 'text-muted line-through'
-								: ''}"
-						>
-							{task.title}
-						</p>
-						{#if isInertToday(task)}
-							<p class="truncate text-xs text-muted">Not due today</p>
-						{/if}
-						{#if fullLine(task)}
-							<p class="truncate text-xs text-muted md:hidden">{fullLine(task)}</p>
-						{/if}
-						{#if subgoalOf(task)}
-							<p class="truncate text-xs text-muted max-md:hidden">{subgoalOf(task)}</p>
-						{/if}
+	{#if tasks.length === 0}
+		<TasksEmptyState message="No tasks yet." hint="Add one to get going.">
+			<button type="button" class={button.primary} onclick={onCreate}>
+				<Icon name="plus" size={15} weight={2.4} />
+				New Task
+			</button>
+		</TasksEmptyState>
+	{:else if rows.length === 0}
+		<TasksEmptyState message="No tasks match.">
+			<button type="button" class="{button.ghost} border border-subtle" onclick={onClear}>
+				Clear search and filters
+			</button>
+		</TasksEmptyState>
+	{:else}
+		<DataTable
+			{columns}
+			{rows}
+			rowKey={(task) => task.id}
+			empty=""
+			ariaLabel="Tasks"
+			onRowClick={onEditTask}
+		>
+			{#snippet cell(task, key)}
+				{#if key === 'title'}
+					<div class="flex items-center gap-2.5">
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<span class="shrink-0" onclick={(event) => event.stopPropagation()}>
+							<DashboardTaskToggle
+								{task}
+								disabled={isInertToday(task)}
+								{onMutated}
+								{onError}
+								onDone={(value) => (ticked[task.id] = value)}
+							/>
+						</span>
+						<div class="min-w-0">
+							<p
+								class="line-clamp-2 whitespace-normal {shownColumn(task) === 'done'
+									? 'text-muted line-through'
+									: ''}"
+							>
+								{task.title}
+							</p>
+							{#if isInertToday(task)}
+								<p class="truncate text-xs text-muted">Not due today</p>
+							{/if}
+							{#if fullLine(task)}
+								<p class="truncate text-xs text-muted md:hidden">{fullLine(task)}</p>
+							{/if}
+							{#if subgoalOf(task)}
+								<p class="truncate text-xs text-muted max-md:hidden">{subgoalOf(task)}</p>
+							{/if}
+						</div>
 					</div>
-				</div>
-			{:else if key === 'goal'}
-				<span class="text-xs text-muted">
-					{task.goalId ? (goalTitle.get(task.goalId) ?? '') : ''}
-				</span>
-			{:else if key === 'due'}
-				<span class="text-xs {DUE_CLASSES[dueTone(task.dueDate)]}">
-					{task.dueDate ? dueLabel(task.dueDate) : ''}
-				</span>
-			{:else if key === 'status'}
-				<Pill tone={statusTone(shownColumn(task))}>{TASK_STATUS_LABELS[shownColumn(task)]}</Pill>
-			{:else}
-				<RowMenu
-					label="Actions for {task.title}"
-					items={[
-						{ label: 'Edit', icon: 'edit', onSelect: () => onEditTask(task) },
-						{ label: 'Delete', icon: 'trash', danger: true, onSelect: () => onDeleteTask(task) }
-					]}
-				/>
-			{/if}
-		{/snippet}
-	</DataTable>
+				{:else if key === 'goal'}
+					<span class="text-xs text-muted">
+						{task.goalId ? (goalTitle.get(task.goalId) ?? '') : ''}
+					</span>
+				{:else if key === 'due'}
+					<span class="text-xs {DUE_CLASSES[dueTone(task.dueDate)]}">
+						{task.dueDate ? dueLabel(task.dueDate) : ''}
+					</span>
+				{:else if key === 'status'}
+					<Pill tone={statusTone(shownColumn(task))}>{TASK_STATUS_LABELS[shownColumn(task)]}</Pill>
+				{:else}
+					<RowMenu
+						label="Actions for {task.title}"
+						items={[
+							{ label: 'Edit', icon: 'edit', onSelect: () => onEditTask(task) },
+							{ label: 'Delete', icon: 'trash', danger: true, onSelect: () => onDeleteTask(task) }
+						]}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+	{/if}
 </div>
