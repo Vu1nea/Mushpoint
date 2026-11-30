@@ -49,7 +49,7 @@ test('a new user sees an empty message in every dashboard section', async ({ pag
 	}
 });
 
-test('the goals screen is one h1 over a table, with an empty message for a new user', async ({
+test('the goals screen is one h1 over a card list, with an empty message for a new user', async ({
 	page
 }) => {
 	await page.goto('/goals');
@@ -58,13 +58,13 @@ test('the goals screen is one h1 over a table, with an empty message for a new u
 	await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'Filter goals by status' })).toBeVisible();
-	const table = page.getByRole('table', { name: 'Goals' });
-	await expect(table.getByText(/No active goals here yet/)).toBeVisible();
+	const list = page.getByRole('list', { name: 'All goals' });
+	await expect(list.getByText(/No active goals here yet/)).toBeVisible();
 
 	// The status filter is a segmented control that drives the URL.
 	await page.getByRole('radio', { name: 'All' }).click();
 	await expect(page).toHaveURL(/status=all/);
-	await expect(table.getByText(/No goals here yet/)).toBeVisible();
+	await expect(list.getByText(/No goals here yet/)).toBeVisible();
 });
 
 test('the sidebar links to every built screen', async ({ page }) => {

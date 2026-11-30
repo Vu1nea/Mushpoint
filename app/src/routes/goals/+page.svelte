@@ -1,20 +1,15 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
-	import DataTable from 'mushpoint-design/svelte/DataTable.svelte';
-	import Pill from 'mushpoint-design/svelte/Pill.svelte';
-	import RowMenu from 'mushpoint-design/svelte/RowMenu.svelte';
 	import Segmented from 'mushpoint-design/svelte/Segmented.svelte';
 	import Toolbar from 'mushpoint-design/svelte/Toolbar.svelte';
-	import { deleteGoal, GOAL_STATUS_LABELS, TIMEFRAME_LABELS, type GoalSummary } from '$lib/api';
+	import { deleteGoal, TIMEFRAME_LABELS, type GoalSummary } from '$lib/api';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
 	import ErrorBanner from 'mushpoint-design/svelte/ErrorBanner.svelte';
+	import GoalCard from '$lib/components/goals/GoalCard.svelte';
 	import GoalDrawer from '$lib/components/goals/GoalDrawer.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import PageHeader from '$lib/components/shell/PageHeader.svelte';
-	import ProgressBar from 'mushpoint-design/svelte/ProgressBar.svelte';
-	import { button, DUE_CLASSES, field } from '$lib/components/ui';
-	import { dueLabel, dueTone, percent } from '$lib/format';
-	import { statusTone } from '$lib/statusTone';
+	import { button, field } from '$lib/components/ui';
 	import { badgeStyle, categoryColor } from '$lib/theme/category';
 
 	let { data } = $props();
@@ -25,14 +20,6 @@
 		{ value: 'archived', label: 'Archived' },
 		{ value: 'all', label: 'All' }
 	] as const;
-
-	const columns = [
-		{ key: 'title', label: 'Goal' },
-		{ key: 'progress', label: 'Progress', width: '11rem', hideBelow: 'md' as const },
-		{ key: 'due', label: 'Due', width: '9rem', hideBelow: 'md' as const },
-		{ key: 'category', label: 'Category', width: '11rem', hideBelow: 'md' as const },
-		{ key: 'actions', label: '', width: '3.5rem', align: 'end' as const }
-	];
 
 	let drawerOpen = $state(false);
 	let editingGoal = $state<GoalSummary | null>(null);
@@ -50,8 +37,6 @@
 	);
 	const categoryName = (goal: GoalSummary) =>
 		(goal.categoryId ? categoryById.get(goal.categoryId)?.name : undefined) ?? 'Uncategorized';
-	const colorOf = (goal: GoalSummary) =>
-		categoryColor(goal.categoryId ? categoryById.get(goal.categoryId)?.colorToken : undefined);
 
 	const filterCount = $derived(
 		(categoryFilter === 'all' ? 0 : 1) + (timeframeFilter === 'all' ? 0 : 1)
@@ -130,8 +115,6 @@
 			busy = false;
 		}
 	}
-
-	const open = (goal: GoalSummary) => goto(`/goals/${goal.id}`);
 </script>
 
 <svelte:window
@@ -268,82 +251,23 @@
 	</div>
 {/if}
 
-{#snippet cellContent(goal: GoalSummary, key: string)}
-	{#if key === 'title'}
-		<div class="min-w-0">
-			<p class="flex min-w-0 items-center gap-1.5">
-				{#if goal.fromIdea}
-					<Icon name="idea" size={12} label="Promoted from an idea" />
-				{/if}
-				<a
-					href="/goals/{goal.id}"
-					class="truncate focus-visible:outline-2 focus-visible:outline-accent"
-					onclick={(event) => event.stopPropagation()}>{goal.title}</a
-				>
-				{#if goal.status !== 'active'}
-					<Pill tone={statusTone(goal.status)}>{GOAL_STATUS_LABELS[goal.status]}</Pill>
-				{/if}
-			</p>
-			<p class="truncate text-xs text-muted md:hidden">{categoryName(goal)}</p>
-		</div>
-	{:else if key === 'progress'}
-		<span class="flex items-center gap-2">
-			<span class="min-w-0 flex-1">
-				<ProgressBar
-					value={goal.progress}
-					label="{goal.title} progress"
-					height={5}
-					color={colorOf(goal)}
-					showValue={false}
-				/>
-			</span>
-			<span class="w-9 shrink-0 text-right text-xs text-muted tabular-nums">
-				{percent(goal.progress)}
-			</span>
-		</span>
-	{:else if key === 'due'}
-		<span class="text-xs {DUE_CLASSES[dueTone(goal.dueDate)]}"
-			>{goal.dueDate ? dueLabel(goal.dueDate) : TIMEFRAME_LABELS[goal.timeframe]}</span
-		>
-	{:else if key === 'category'}
-		<span
-			class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-content"
-			style={badgeStyle(goal.categoryId ? colorOf(goal) : null)}
-		>
-			{#if goal.categoryId}
-				<span
-					class="size-1.5 shrink-0 rounded-full"
-					style:background={colorOf(goal)}
-					aria-hidden="true"
-				></span>
-			{/if}
-			<span class="truncate">{categoryName(goal)}</span>
-		</span>
-	{:else}
-		<RowMenu
-			label="Actions for {goal.title}"
-			items={[
-				{ label: 'Edit', icon: 'edit', onSelect: () => edit(goal) },
-				{ label: 'Delete', icon: 'trash', danger: true, onSelect: () => (deletingGoal = goal) }
-			]}
-		/>
-	{/if}
-{/snippet}
-
-<div class="goal-rows page-gutter pb-6">
+<div class="page-gutter pb-6">
 	{#if !data.error}
-		<DataTable
-			{columns}
-			rows={visible}
-			rowKey={(goal) => goal.id}
-			{empty}
-			ariaLabel="All goals"
-			onRowClick={open}
+		<ul
+			aria-label="All goals"
+			class="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3.5"
 		>
-			{#snippet cell(goal, key)}
-				{@render cellContent(goal, key)}
-			{/snippet}
-		</DataTable>
+			{#each visible as goal (goal.id)}
+				<GoalCard
+					{goal}
+					category={goal.categoryId ? categoryById.get(goal.categoryId) : undefined}
+					onEdit={() => edit(goal)}
+					onDelete={() => (deletingGoal = goal)}
+				/>
+			{:else}
+				<li class="col-span-full py-2 text-sm text-muted">{empty}</li>
+			{/each}
+		</ul>
 	{/if}
 </div>
 

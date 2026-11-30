@@ -32,15 +32,6 @@
 	}
 }
 
-/* Goal rows. The kit bleeds every table row 12px past the gutter with square
-   corners, so text sits on the page edge and the hover fill is a hard-edged strip.
-   Keep the rows inside the gutter instead: the cells' own 12px padding insets the
-   text, and the fill gets rounded corners. Unlayered, so it beats the kit's -mx-3. */
-.goal-rows [role='row'] {
-	margin-inline: 0;
-	border-radius: var(--radius-control);
-}
-
 @utility page-margin {
 	margin-inline: calc(var(--spacing) * 4);
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test, usernameFor } from './fixtures';
 import { readUsers } from './users';
 
@@ -16,12 +16,17 @@ const PNG = Buffer.from(
  * journey below still sees an empty account.
  */
 
-/** Deletes a row through its menu when it exists; a no-op when it is already gone. */
-async function removeRow(page: Page, path: string, table: string | RegExp, title: string) {
+const goalCards = (page: Page) =>
+	page.getByRole('list', { name: 'All goals' }).getByRole('listitem');
+
+const ideaRows = (page: Page) => page.getByRole('table', { name: 'Ideas' }).getByRole('row');
+
+/** Deletes a row or card through its menu when it exists; a no-op when it is already gone. */
+async function removeRow(page: Page, path: string, items: Locator, title: string) {
 	await page.goto(path);
 	// The SPA renders its page only once its load has resolved; count after that.
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	const rows = page.getByRole('table', { name: table }).getByRole('row').filter({ hasText: title });
+	const rows = items.filter({ hasText: title });
 	if ((await rows.count()) === 0) return;
 	await rows.getByRole('button', { name: `Actions for ${title}` }).click();
 	await page.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();
@@ -39,16 +44,28 @@ async function createGoal(page: Page, title: string) {
 }
 
 test('a goal can be deleted from the list menu', async ({ page, signIn }) => {
-	const title = `Delete goal ${crypto.randomUUID().slice(0, 8)}`;
+	const prefix = `Delete goal ${crypto.randomUUID().slice(0, 8)} `;
+	const title = prefix + 'x'.repeat(200 - prefix.length);
+	expect(title).toHaveLength(200);
 	await signIn(page, 'a');
 	try {
 		await createGoal(page, title);
 
-		const table = page.getByRole('table', { name: /goals$/ });
-		const row = table.getByRole('row').filter({ hasText: title });
-		await expect(row).toBeVisible();
+		const card = goalCards(page).filter({ hasText: title });
+		await expect(card).toBeVisible();
 
-		await row.getByRole('button', { name: `Actions for ${title}` }).click();
+		// A long title is truncated, so nothing scrolls sideways at phone width.
+		// <main> is the shell's scroll container, so it is measured with the document.
+		await page.setViewportSize({ width: 390, height: 900 });
+		for (const selector of ['html', 'main']) {
+			const overflow = await page
+				.locator(selector)
+				.evaluate((element) => element.scrollWidth - element.clientWidth);
+			expect(overflow, `${selector} scrolls sideways`).toBeLessThanOrEqual(0);
+		}
+		await page.setViewportSize({ width: 1440, height: 900 });
+
+		await card.getByRole('button', { name: `Actions for ${title}` }).click();
 		await page.getByRole('menu').getByRole('menuitem', { name: 'Delete' }).click();
 
 		const dialog = page.getByRole('alertdialog');
@@ -58,7 +75,7 @@ test('a goal can be deleted from the list menu', async ({ page, signIn }) => {
 		await expect(dialog).toBeHidden();
 		await expect(page.getByText(title)).toHaveCount(0);
 	} finally {
-		await removeRow(page, '/goals?status=all', /goals$/, title);
+		await removeRow(page, '/goals?status=all', goalCards(page), title);
 	}
 });
 
@@ -156,7 +173,7 @@ test('Ctrl+K opens the command palette and Enter opens the first match', async (
 		await expect(page).toHaveURL(/\/goals\/\d+$/);
 		await expect(palette).toBeHidden();
 	} finally {
-		await removeRow(page, '/goals?status=all', /goals$/, title);
+		await removeRow(page, '/goals?status=all', goalCards(page), title);
 	}
 });
 
@@ -217,7 +234,7 @@ test('ideas are rows with tag chips; search, tag filter and the row menu work', 
 		}
 		await page.keyboard.press('Escape');
 	} finally {
-		for (const name of [title, other]) await removeRow(page, '/ideas', 'Ideas', name);
+		for (const name of [title, other]) await removeRow(page, '/ideas', ideaRows(page), name);
 	}
 });
 
@@ -245,22 +262,23 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 		await expect(page.getByText('E2E goal', { exact: true })).toBeVisible();
 	});
 
-	await test.step('A sees the goal as a table row and adds a subgoal on its detail page', async () => {
+	await test.step('A sees the goal as a card and adds a subgoal on its detail page', async () => {
 		await page.goto('/goals');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-		const table = page.getByRole('table', { name: /goals$/ });
-		for (const column of ['Goal', 'Category', 'Progress', 'Due']) {
-			await expect(table.getByRole('columnheader', { name: column, exact: true })).toBeVisible();
-		}
-		const row = table.getByRole('row').filter({ hasText: 'E2E goal' });
-		// Category has its own column.
-		await expect(row).toContainText('Uncategorized');
-		await expect(row.getByRole('link', { name: 'E2E goal' })).toHaveAttribute(
-			'href',
-			/\/goals\/\d+$/
-		);
+		const card = goalCards(page).filter({ hasText: 'E2E goal' });
+		await expect(card).toContainText('Uncategorized');
+		await expect(card).toContainText('0%');
+		const link = card.getByRole('link', { name: 'E2E goal' });
+		await expect(link).toHaveAttribute('href', /\/goals\/\d+$/);
 
-		await row.getByRole('link', { name: 'E2E goal' }).click();
+		// The menu sits above the stretched title link, so using it stays on the list.
+		await card.getByRole('button', { name: 'Actions for E2E goal' }).click();
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toBeHidden();
+		await expect(page).toHaveURL(/\/goals$/);
+
+		await link.click();
 		await expect(page).toHaveURL(/\/goals\/\d+$/);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E goal');
 
@@ -343,7 +361,7 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 			await pageB.goto('/goals');
 			await expect(pageB.getByRole('heading', { name: 'Goals' })).toBeVisible();
 			await expect(
-				pageB.getByRole('table', { name: 'Goals' }).getByText(/goals here yet/)
+				pageB.getByRole('list', { name: 'All goals' }).getByText(/goals here yet/)
 			).toBeVisible();
 			await expect(pageB.getByText('E2E goal')).toHaveCount(0);
 
