@@ -116,7 +116,7 @@
 		await run(() => deleteCategory(target.id));
 	}
 
-	const grace = $derived(data.settings?.streakGraceDays ?? 2);
+	const grace = $derived(data.settings?.streakGraceDays ?? 0);
 
 	/** The schema and the backend both cap this at 0–7; the buttons just agree. */
 	async function nudgeGrace(delta: number) {
