@@ -15,7 +15,7 @@
 	import { button, DUE_CLASSES, field } from '$lib/components/ui';
 	import { dueLabel, dueTone, percent } from '$lib/format';
 	import { statusTone } from '$lib/statusTone';
-	import { categoryColor } from '$lib/theme/category';
+	import { badgeStyle, categoryColor } from '$lib/theme/category';
 
 	let { data } = $props();
 
@@ -85,16 +85,6 @@
 		{ value: 'all', label: 'Any' },
 		...Object.entries(TIMEFRAME_LABELS).map(([value, label]) => ({ value, label }))
 	];
-
-	/** A category badge: its own color as a soft fill and a hairline ring, stronger when selected. */
-	function badgeStyle(color: string | null, active = false) {
-		if (!color) {
-			return active
-				? 'background:var(--color-surface);box-shadow:inset 0 0 0 1px var(--color-content)'
-				: 'box-shadow:inset 0 0 0 1px var(--color-subtle)';
-		}
-		return `background:color-mix(in srgb, ${color} ${active ? 30 : 14}%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, ${color} ${active ? 85 : 32}%, transparent)`;
-	}
 
 	let filterWrap = $state<HTMLElement>();
 	let filterButton = $state<HTMLButtonElement>();
