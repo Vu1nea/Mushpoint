@@ -29,7 +29,6 @@ test('a new user sees an empty message in every dashboard section', async ({ pag
 		'Streaks',
 		'Vision board',
 		'Goals',
-		'Overdue',
 		'Done on time',
 		'Upcoming'
 	]) {
@@ -41,12 +40,13 @@ test('a new user sees an empty message in every dashboard section', async ({ pag
 		'No habits tracked yet.',
 		/Nothing pinned yet/,
 		'No active goals yet.',
-		'Nothing overdue.',
 		/No tasks were due in this period/,
 		'Nothing due this month.'
 	]) {
 		await expect(page.getByText(message)).toBeVisible();
 	}
+	// With nothing late there is no Overdue card.
+	await expect(page.getByRole('heading', { name: /^Overdue/ })).toHaveCount(0);
 });
 
 test('the goals screen is one h1 over a card list, with an empty message for a new user', async ({

@@ -80,7 +80,7 @@
 		class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_26rem]"
 	>
 		<div class="flex min-w-0 flex-col gap-4">
-			<div class="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] items-start gap-4">
+			<div class="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-4">
 				<DashboardTasksToday
 					tasks={data.tasks}
 					goals={data.goals}
@@ -92,7 +92,7 @@
 				<DashboardGoalsPanel goals={data.goals} categories={data.categories} class="mp-enter" />
 			</div>
 
-			<div class="grid items-start gap-4 md:grid-cols-2">
+			<div class="grid gap-4 md:grid-cols-2">
 				<DashboardOnTime tasks={data.tasks} class="mp-enter" />
 				<DashboardCalendar
 					title="Upcoming"

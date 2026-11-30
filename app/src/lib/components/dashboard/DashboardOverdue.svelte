@@ -23,21 +23,20 @@
 	const shown = $derived(overdue.slice(0, LIMIT));
 </script>
 
-<section class="dash-card {className}">
-	<DashboardSectionTitle title="Overdue" tier="lead">
-		{#snippet actions()}
-			<a
-				href="/tasks"
-				class="text-xs font-semibold text-muted hover:text-content focus-visible:outline-2 focus-visible:outline-accent"
-			>
-				View all
-			</a>
-		{/snippet}
-	</DashboardSectionTitle>
+<!-- No card at all when nothing is late, so its neighbours get the room. -->
+{#if shown.length > 0}
+	<section class="dash-card {className}">
+		<DashboardSectionTitle title="Overdue" tier="lead">
+			{#snippet actions()}
+				<a
+					href="/tasks"
+					class="text-xs font-semibold text-muted hover:text-content focus-visible:outline-2 focus-visible:outline-accent"
+				>
+					View all
+				</a>
+			{/snippet}
+		</DashboardSectionTitle>
 
-	{#if shown.length === 0}
-		<p class="dash-pad pb-4 text-sm text-muted">Nothing overdue.</p>
-	{:else}
 		<ul class="divide-y divide-subtle border-t border-subtle">
 			{#each shown as task (task.id)}
 				<li class="flex min-h-11 items-center gap-2.5 dash-pad py-2 text-sm">
@@ -47,5 +46,5 @@
 				</li>
 			{/each}
 		</ul>
-	{/if}
-</section>
+	</section>
+{/if}
