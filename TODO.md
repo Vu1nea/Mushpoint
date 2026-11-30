@@ -346,3 +346,10 @@ whole build (`build/_app/immutable`) is about 1.2 MB, so that run was against
 - [x] Graphify graph (`graphify-out/`, refreshed with `graphify update .`)
 - [ ] Graphify hook setup
 - [x] claude.md (`CLAUDE.md`: layout, commands, rules that are easy to break)
+
+### 15. UI polish
+
+- [x] Dashboard "Done on time": with no tasks due in the period, show only the
+      one-line message instead of an empty chart
+- [x] Dashboard "Done on time": axis labels render larger than the rest of the
+      page text; bring them down to match

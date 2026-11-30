@@ -10,10 +10,12 @@
 
 	let { tasks, class: className = '' }: Props = $props();
 
-	const W = 320;
-	const H = 140;
-	const PAD = { top: 10, right: 10, bottom: 22, left: 30 };
-	const plotW = W - PAD.left - PAD.right;
+	/** One viewBox unit is one CSS pixel, so text is not scaled up with the card. */
+	let measured = $state(0);
+	const W = $derived(measured || 320);
+	const H = 180;
+	const PAD = { top: 10, right: 10, bottom: 24, left: 38 };
+	const plotW = $derived(W - PAD.left - PAD.right);
 	const plotH = H - PAD.top - PAD.bottom;
 
 	const days = $derived(onTimeByDay(tasks));
@@ -61,105 +63,109 @@
 	</DashboardSectionTitle>
 
 	<div class="dash-pad pb-4">
-		<p class="mb-1 min-h-5 text-sm text-content tabular-nums" aria-live="polite">
-			{#if picked}
-				{label(picked.date)}:
-				{#if picked.rate === null}
-					nothing due
+		{#if totalDue === 0}
+			<p class="text-sm text-muted">No tasks were due in this period.</p>
+		{:else}
+			<p class="mb-1 min-h-5 text-sm text-content tabular-nums" aria-live="polite">
+				{#if picked}
+					{label(picked.date)}:
+					{#if picked.rate === null}
+						nothing due
+					{:else}
+						<b>{picked.rate}%</b>
+						<span class="text-muted">({picked.onTime} of {picked.due})</span>
+					{/if}
 				{:else}
-					<b>{picked.rate}%</b>
-					<span class="text-muted">({picked.onTime} of {picked.due})</span>
+					<b>{average}%</b>
+					<span class="text-muted">on time overall ({totalOnTime} of {totalDue})</span>
 				{/if}
-			{:else if average !== null}
-				<b>{average}%</b>
-				<span class="text-muted">on time overall ({totalOnTime} of {totalDue})</span>
-			{:else}
-				<span class="text-muted">No tasks were due in this period.</span>
-			{/if}
-		</p>
+			</p>
 
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<svg
-			viewBox="0 0 {W} {H}"
-			class="block w-full"
-			role="img"
-			aria-label="Line chart of the percent of tasks done on time per day, last {days.length} days"
-			onpointermove={onMove}
-			onpointerleave={() => (hovered = null)}
-		>
-			{#each [0, 50, 100] as tick (tick)}
-				<line
-					x1={PAD.left}
-					x2={W - PAD.right}
-					y1={y(tick)}
-					y2={y(tick)}
-					class="stroke-subtle"
-					stroke-width="1"
-				/>
-				<text
-					x={PAD.left - 6}
-					y={y(tick) + 3.5}
-					text-anchor="end"
-					class="fill-muted text-[10px] tabular-nums">{tick}%</text
+			<div bind:clientWidth={measured}>
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<svg
+					viewBox="0 0 {W} {H}"
+					class="block w-full"
+					role="img"
+					aria-label="Line chart of the percent of tasks done on time per day, last {days.length} days"
+					onpointermove={onMove}
+					onpointerleave={() => (hovered = null)}
 				>
-			{/each}
+					{#each [0, 50, 100] as tick (tick)}
+						<line
+							x1={PAD.left}
+							x2={W - PAD.right}
+							y1={y(tick)}
+							y2={y(tick)}
+							class="stroke-subtle"
+							stroke-width="1"
+						/>
+						<text
+							x={PAD.left - 6}
+							y={y(tick) + 3.5}
+							text-anchor="end"
+							class="fill-muted text-xs tabular-nums">{tick}%</text
+						>
+					{/each}
 
-			{#each [0, Math.floor((days.length - 1) / 2), days.length - 1] as index (index)}
-				<text
-					x={x(index)}
-					y={H - 6}
-					text-anchor={index === 0 ? 'start' : index === days.length - 1 ? 'end' : 'middle'}
-					class="fill-muted text-[10px]">{label(days[index].date)}</text
-				>
-			{/each}
+					{#each [0, Math.floor((days.length - 1) / 2), days.length - 1] as index (index)}
+						<text
+							x={x(index)}
+							y={H - 6}
+							text-anchor={index === 0 ? 'start' : index === days.length - 1 ? 'end' : 'middle'}
+							class="fill-muted text-xs">{label(days[index].date)}</text
+						>
+					{/each}
 
-			{#if hovered !== null}
-				<line
-					x1={x(hovered)}
-					x2={x(hovered)}
-					y1={PAD.top}
-					y2={PAD.top + plotH}
-					class="stroke-muted"
-					stroke-width="1"
-					stroke-dasharray="3 3"
-				/>
-			{/if}
+					{#if hovered !== null}
+						<line
+							x1={x(hovered)}
+							x2={x(hovered)}
+							y1={PAD.top}
+							y2={PAD.top + plotH}
+							class="stroke-muted"
+							stroke-width="1"
+							stroke-dasharray="3 3"
+						/>
+					{/if}
 
-			{#each runs as run, runIndex (runIndex)}
-				{#if run.length > 1}
-					<polyline
-						points={run.map((p) => `${x(p.index)},${y(p.day.rate ?? 0)}`).join(' ')}
-						fill="none"
-						class="stroke-accent-ink"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					/>
-				{/if}
-			{/each}
+					{#each runs as run, runIndex (runIndex)}
+						{#if run.length > 1}
+							<polyline
+								points={run.map((p) => `${x(p.index)},${y(p.day.rate ?? 0)}`).join(' ')}
+								fill="none"
+								class="stroke-accent-ink"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/>
+						{/if}
+					{/each}
 
-			{#each points as p (p.index)}
-				<circle
-					cx={x(p.index)}
-					cy={y(p.day.rate ?? 0)}
-					r={hovered === p.index ? 5 : 4}
-					class="fill-accent-ink stroke-surface"
-					stroke-width="2"
-				/>
-			{/each}
-		</svg>
+					{#each points as p (p.index)}
+						<circle
+							cx={x(p.index)}
+							cy={y(p.day.rate ?? 0)}
+							r={hovered === p.index ? 5 : 4}
+							class="fill-accent-ink stroke-surface"
+							stroke-width="2"
+						/>
+					{/each}
+				</svg>
+			</div>
 
-		<table class="sr-only">
-			<caption>Tasks done on time per day</caption>
-			<thead><tr><th>Day</th><th>Due</th><th>On time</th><th>Rate</th></tr></thead>
-			<tbody>
-				{#each days as day (day.date)}
-					<tr>
-						<td>{label(day.date)}</td><td>{day.due}</td><td>{day.onTime}</td>
-						<td>{day.rate === null ? 'n/a' : `${day.rate}%`}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+			<table class="sr-only">
+				<caption>Tasks done on time per day</caption>
+				<thead><tr><th>Day</th><th>Due</th><th>On time</th><th>Rate</th></tr></thead>
+				<tbody>
+					{#each days as day (day.date)}
+						<tr>
+							<td>{label(day.date)}</td><td>{day.due}</td><td>{day.onTime}</td>
+							<td>{day.rate === null ? 'n/a' : `${day.rate}%`}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
 	</div>
 </section>
