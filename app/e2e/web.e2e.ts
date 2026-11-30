@@ -267,7 +267,7 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 		await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 		const card = goalCards(page).filter({ hasText: 'E2E goal' });
 		await expect(card).toContainText('Uncategorized');
-		await expect(card).toContainText('0%');
+		await expect(card.getByText('0%', { exact: true })).toBeVisible();
 		const link = card.getByRole('link', { name: 'E2E goal' });
 		await expect(link).toHaveAttribute('href', /\/goals\/\d+$/);
 

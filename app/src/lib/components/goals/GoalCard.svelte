@@ -23,18 +23,8 @@
 
 <!-- The title link is stretched over the card; anything else clickable sits above it (z-10). -->
 <li
-	class="group relative flex min-w-0 flex-col rounded-card border border-subtle bg-surface p-4 transition-[translate,border-color] hover:-translate-y-0.75 hover:border-accent/50 motion-reduce:transform-none motion-reduce:transition-none motion-reduce:hover:translate-none"
+	class="group relative flex min-w-0 flex-col rounded-card border border-subtle bg-surface p-4 transition-[translate,border-color] hover:-translate-y-0.75 hover:border-accent/50 motion-reduce:transition-none motion-reduce:hover:translate-none"
 >
-	<div class="absolute top-2 right-2 z-10">
-		<RowMenu
-			label="Actions for {goal.title}"
-			items={[
-				{ label: 'Edit', icon: 'edit', onSelect: onEdit },
-				{ label: 'Delete', icon: 'trash', danger: true, onSelect: onDelete }
-			]}
-		/>
-	</div>
-
 	<div class="mx-auto mt-6 aspect-14/11 w-32.5">
 		<GoalPlant progress={goal.progress} />
 	</div>
@@ -83,5 +73,15 @@
 				{TIMEFRAME_LABELS[goal.timeframe]}
 			{/if}
 		</span>
+	</div>
+
+	<div class="absolute top-2 right-2 z-10">
+		<RowMenu
+			label="Actions for {goal.title}"
+			items={[
+				{ label: 'Edit', icon: 'edit', onSelect: onEdit },
+				{ label: 'Delete', icon: 'trash', danger: true, onSelect: onDelete }
+			]}
+		/>
 	</div>
 </li>

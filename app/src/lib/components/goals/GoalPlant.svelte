@@ -55,7 +55,6 @@
 			<path d="M69 60q13.6 -27.2 34 -17q-6.8 23.8 -34 17z" fill="#a9bfa0" />
 			<path d="M69 45q-9.6 -19.2 -24 -12q4.8 16.8 24 12z" fill="#a9bfa0" />
 			<path d="M69 40q8.8 -17.6 22 -11q-4.4 15.4 -22 11z" fill="#8fa98a" />
-			<!-- petals r=8, fill var(--mp-accent), at (70,10) (82,19) (77,32) (63,32) (58,19) -->
 			<circle cx="70" cy="10" r="8" fill="var(--mp-accent)" />
 			<circle cx="82" cy="19" r="8" fill="var(--mp-accent)" />
 			<circle cx="77" cy="32" r="8" fill="var(--mp-accent)" />
@@ -71,7 +70,7 @@
 		transform-box: view-box;
 		transform-origin: 70px 80px;
 	}
-	@media (prefers-reduced-motion: no-preference) {
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		:global(.group:hover) .plant {
 			animation: sway 0.65s ease-in-out;
 		}
