@@ -12,6 +12,7 @@
 	import { habitColor } from '$lib/habitColors';
 	import { withTodayDone } from '$lib/streakToggle';
 	import StreakRow from '$lib/components/streaks/StreakRow.svelte';
+	import StreaksEmptyState from '$lib/components/streaks/StreaksEmptyState.svelte';
 	import TaskBoardToolbar from '$lib/components/tasks/TaskBoardToolbar.svelte';
 	import TaskListToolbar from '$lib/components/tasks/TaskListToolbar.svelte';
 	import type { DueFilter } from '$lib/kanban';
@@ -187,12 +188,12 @@
 					onError={(error) => (actionError = error)}
 					onEditTask={edit}
 					onDeleteTask={(task) => (deletingTask = task)}
-				/>
 					onCreate={() => newTask()}
 					onClear={() => {
 						listStatus = 'all';
 						listQuery = '';
 					}}
+				/>
 			{:else if view === 'board'}
 				<KanbanBoard
 					toolbar={false}
@@ -214,7 +215,7 @@
 		<section class="dash-card">
 			<DashboardSectionTitle title="Streaks" tier="lead" />
 			{#if data.streaks.length === 0}
-				<p class="dash-pad pb-4 text-sm text-muted">No habits tracked yet.</p>
+				<StreaksEmptyState />
 			{:else}
 				<ul class="grid grid-cols-1 gap-3 dash-pad pb-4">
 					{#each data.streaks as card (card.task.id)}

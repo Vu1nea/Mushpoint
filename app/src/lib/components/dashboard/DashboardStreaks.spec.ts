@@ -38,3 +38,21 @@ describe('DashboardStreaks', () => {
 		expect(draw(true)).toMatch(/<input[^>]*\schecked/);
 	});
 });
+
+describe('DashboardStreaks empty state', () => {
+	const empty = () =>
+		render(DashboardStreaks, {
+			props: { streaks: [], onMutated: () => {}, onError: () => {} }
+		}).body;
+
+	it('shows the campfire and how to start when there are no habits', () => {
+		const html = empty();
+		expect(html).toContain('data-art="campfire"');
+		expect(html).toContain('No habits tracked yet.');
+		expect(html).toContain('Make a task repeat to start a streak.');
+	});
+
+	it('drops the campfire once there is a habit', () => {
+		expect(draw(false)).not.toContain('data-art="campfire"');
+	});
+});

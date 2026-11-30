@@ -11,6 +11,7 @@
 	import { withTodayDone } from '$lib/streakToggle';
 	import Icon from '../ui/Icon.svelte';
 	import StreakHeatmap from '../streaks/StreakHeatmap.svelte';
+	import StreaksEmptyState from '../streaks/StreaksEmptyState.svelte';
 
 	interface Props {
 		streaks: StreakCardData[];
@@ -58,7 +59,7 @@
 	</DashboardSectionTitle>
 
 	{#if top.length === 0}
-		<p class="dash-pad py-3 text-sm text-muted">No habits tracked yet.</p>
+		<StreaksEmptyState compact />
 	{:else}
 		<ul class="divide-y divide-subtle">
 			{#each top as card (card.task.id)}
