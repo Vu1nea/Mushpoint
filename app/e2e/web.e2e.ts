@@ -323,6 +323,14 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 		// Optimistic: checked straight away, before the server round trip settles.
 		await expect(checkbox).toBeChecked({ timeout: 1000 });
 
+		// The streak card ticks the same habit, and both places stay in step.
+		const streakTick = page.getByRole('checkbox', { name: 'Done today: E2E task' });
+		await expect(streakTick).toBeChecked();
+		await streakTick.click();
+		await expect(checkbox).not.toBeChecked();
+		await streakTick.click();
+		await expect(checkbox).toBeChecked();
+
 		// The dashboard lists the goal and the daily task in their own sections.
 		await expect(page.getByRole('table', { name: 'Active goals' })).toContainText('E2E goal');
 		await expect(page.getByRole('table', { name: 'Tasks due today' })).toContainText('E2E task');

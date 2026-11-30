@@ -1,18 +1,48 @@
 <script lang="ts">
 	import DashboardSectionTitle from './DashboardSectionTitle.svelte';
-	import { RECURRENCE_LABELS, type StreakCard as StreakCardData } from '$lib/api';
+	import Checkbox from 'mushpoint-design/svelte/Checkbox.svelte';
+	import {
+		RECURRENCE_LABELS,
+		setTaskCompletion,
+		type StreakCard as StreakCardData
+	} from '$lib/api';
 	import { topStreaks } from '$lib/dashboard';
+	import { optimistic } from '$lib/optimistic';
+	import { withTodayDone } from '$lib/streakToggle';
 	import Icon from '../ui/Icon.svelte';
 	import StreakHeatmap from '../streaks/StreakHeatmap.svelte';
 
 	interface Props {
 		streaks: StreakCardData[];
+		onMutated: () => Promise<void> | void;
+		onError: (error: unknown) => void;
 		class?: string;
 	}
 
-	let { streaks, class: className = '' }: Props = $props();
+	let { streaks, onMutated, onError, class: className = '' }: Props = $props();
 
-	const top = $derived(topStreaks(streaks));
+	/** Ticks as just set, shown until fresh data arrives. */
+	let pending = $state<Record<number, boolean>>({});
+
+	const top = $derived(
+		topStreaks(streaks).map((card) =>
+			card.task.id in pending ? withTodayDone(card, pending[card.task.id]) : card
+		)
+	);
+
+	function toggle(id: number, done: boolean) {
+		return optimistic<unknown>({
+			key: `streak:${id}`,
+			apply: () => (pending[id] = done),
+			revert: () => delete pending[id],
+			call: () => setTaskCompletion(id, done),
+			refresh: async () => {
+				await onMutated();
+			},
+			onError,
+			settle: () => delete pending[id]
+		});
+	}
 </script>
 
 <section class="dash-card {className}">
@@ -34,6 +64,12 @@
 			{#each top as card (card.task.id)}
 				<li class="flex flex-col gap-2 dash-pad py-2.5 text-sm">
 					<div class="flex items-center gap-3">
+						<Checkbox
+							checked={card.doneToday}
+							label="Done today: {card.task.title}"
+							showLabel={false}
+							onchange={(done) => toggle(card.task.id, done)}
+						/>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate">{card.task.title}</span>
 							<span class="block text-xs text-muted">

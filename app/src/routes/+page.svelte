@@ -105,7 +105,12 @@
 		</div>
 
 		<div class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
-			<DashboardStreaks streaks={data.streaks} class="mp-enter" />
+			<DashboardStreaks
+				streaks={data.streaks}
+				onMutated={invalidateAll}
+				{onError}
+				class="mp-enter"
+			/>
 			<DashboardVisionPreview items={data.visionItems} class="mp-enter" />
 		</div>
 	</div>
