@@ -23,9 +23,9 @@
 
 <!-- The title link is stretched over the card; anything else clickable sits above it (z-10). -->
 <li
-	class="group relative flex min-w-0 flex-col rounded-card border border-subtle bg-surface p-4 transition-[translate,border-color] hover:-translate-y-0.75 hover:border-accent/50 motion-reduce:transition-none motion-reduce:hover:translate-none"
+	class="group relative flex min-w-0 flex-col rounded-card border border-subtle bg-surface p-4 transition-colors hover:border-accent/50 motion-reduce:transition-none"
 >
-	<div class="mx-auto mt-6 aspect-14/11 w-32.5">
+	<div class="mx-auto mt-2 aspect-14/11 w-32.5">
 		<GoalPlant progress={goal.progress} />
 	</div>
 

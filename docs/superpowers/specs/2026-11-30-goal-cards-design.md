@@ -57,7 +57,7 @@ pink on Coquette. Plant colors do not change with category.
 
 | Progress | Stage |
 |---|---|
-| 0% | seed poking out of the pot |
+| 0% | small two-leaf seedling in the soil (soil `#7a5242`, every stage) |
 | above 0, below 34% | sprout |
 | 34% to below 67% | leaves |
 | 67% to below 100% | closed bud |
@@ -78,7 +78,7 @@ always agree.
 
 ### Motion
 
-On hover the card lifts slightly and the plant (not the pot) sways once, 0.65s. No
+On hover the card does not move; the plant (not the pot) sways once, 0.65s. No
 animation under `prefers-reduced-motion`. Nothing extra on touch devices.
 
 ### Accessibility
