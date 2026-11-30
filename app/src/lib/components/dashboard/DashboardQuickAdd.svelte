@@ -25,7 +25,7 @@
 
 	/** Outlined, so the page keeps one filled button (New goal). */
 	const addButton =
-		'inline-flex items-center justify-center gap-1.5 rounded-control border border-accent-ink bg-transparent px-4.5 py-2.75 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-ink/10 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+		'inline-flex items-center justify-center gap-1.5 rounded-control border border-accent-ink bg-transparent px-4.5 py-2.75 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-ink/10 disabled:border-subtle disabled:text-muted/60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 	let kind = $state<QuickAddKind>('idea');
 	let title = $state('');
