@@ -36,7 +36,7 @@ async function removeRow(page: Page, path: string, items: Locator, title: string
 
 async function createGoal(page: Page, title: string) {
 	await page.goto('/goals');
-	await page.getByRole('button', { name: 'New Goal' }).click();
+	await page.getByRole('button', { name: 'New Goal' }).first().click();
 	const form = page.getByRole('dialog', { name: 'New Goal' });
 	await form.getByLabel('Title').fill(title);
 	await form.getByRole('button', { name: 'Create' }).click();
@@ -254,7 +254,7 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 
 	await test.step('A creates a goal', async () => {
 		await page.goto('/goals');
-		await page.getByRole('button', { name: 'New Goal' }).click();
+		await page.getByRole('button', { name: 'New Goal' }).first().click();
 		const dialog = page.getByRole('dialog', { name: 'New Goal' });
 		await dialog.getByLabel('Title').fill('E2E goal');
 		await dialog.getByRole('button', { name: 'Create' }).click();

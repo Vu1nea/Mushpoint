@@ -7,6 +7,7 @@
 	import ErrorBanner from 'mushpoint-design/svelte/ErrorBanner.svelte';
 	import GoalCard from '$lib/components/goals/GoalCard.svelte';
 	import GoalDrawer from '$lib/components/goals/GoalDrawer.svelte';
+	import GoalsEmptyState from '$lib/components/goals/GoalsEmptyState.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import PageHeader from '$lib/components/shell/PageHeader.svelte';
 	import { button, field } from '$lib/components/ui';
@@ -84,11 +85,10 @@
 		timeframeFilter = 'all';
 	}
 
-	const empty = $derived(
-		`No ${data.filter === 'all' ? '' : data.filter + ' '}goals here yet.${
-			data.filter === 'active' ? ' Create one to start tracking progress.' : ''
-		}`
-	);
+	function clearSearchAndFilters() {
+		query = '';
+		clearFilters();
+	}
 
 	function newGoal() {
 		editingGoal = null;
@@ -265,7 +265,14 @@
 					onDelete={() => (deletingGoal = goal)}
 				/>
 			{:else}
-				<li class="col-span-full py-2 text-sm text-muted">{empty}</li>
+				<li class="col-span-full">
+					<GoalsEmptyState
+						filter={data.filter}
+						narrowed={data.goals.length > 0}
+						onCreate={newGoal}
+						onClear={clearSearchAndFilters}
+					/>
+				</li>
 			{/each}
 		</ul>
 	{/if}

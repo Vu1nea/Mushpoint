@@ -56,7 +56,7 @@ test('the goals screen is one h1 over a card list, with an empty message for a n
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goals');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'New Goal' }).first()).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'Filter goals by status' })).toBeVisible();
 	const list = page.getByRole('list', { name: 'All goals' });
 	await expect(list.getByText(/No active goals here yet/)).toBeVisible();

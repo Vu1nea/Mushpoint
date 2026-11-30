@@ -6,6 +6,7 @@
 	import { percent } from '$lib/format';
 	import { categoryColor } from '$lib/theme/category';
 	import Icon from '../ui/Icon.svelte';
+	import GoalPlant from '../goals/GoalPlant.svelte';
 	import ProgressBar from 'mushpoint-design/svelte/ProgressBar.svelte';
 
 	interface Props {
@@ -44,42 +45,51 @@
 	</DashboardSectionTitle>
 
 	<div class="dash-table relative dash-pad pb-2">
-		<DataTable
-			{columns}
-			rows={shown}
-			rowKey={(goal) => goal.id}
-			empty="No active goals yet."
-			ariaLabel="Active goals"
-			onRowClick={(goal) => goto(`/goals/${goal.id}`)}
-		>
-			{#snippet cell(goal, key)}
-				{#if key === 'title'}
-					<span class="flex items-center gap-1.5">
-						{#if goal.fromIdea}
-							<Icon name="idea" size={12} label="Promoted from an idea" />
-						{/if}
-						<a
-							href="/goals/{goal.id}"
-							class="truncate focus-visible:outline-2 focus-visible:outline-accent"
-							onclick={(event) => event.stopPropagation()}>{goal.title}</a
-						>
-					</span>
-				{:else if key === 'progress'}
-					<span class="flex items-center gap-2">
-						<span class="min-w-0 flex-1">
-							<ProgressBar
-								value={goal.progress}
-								height={5}
-								color={colorOf(goal)}
-								showValue={false}
-							/>
+		{#if shown.length === 0}
+			<div class="group flex flex-col items-center gap-2 px-4 py-4 text-center">
+				<div class="h-16 w-24">
+					<GoalPlant progress={0} />
+				</div>
+				<p class="text-sm text-muted">No active goals yet.</p>
+			</div>
+		{:else}
+			<DataTable
+				{columns}
+				rows={shown}
+				rowKey={(goal) => goal.id}
+				empty=""
+				ariaLabel="Active goals"
+				onRowClick={(goal) => goto(`/goals/${goal.id}`)}
+			>
+				{#snippet cell(goal, key)}
+					{#if key === 'title'}
+						<span class="flex items-center gap-1.5">
+							{#if goal.fromIdea}
+								<Icon name="idea" size={12} label="Promoted from an idea" />
+							{/if}
+							<a
+								href="/goals/{goal.id}"
+								class="truncate focus-visible:outline-2 focus-visible:outline-accent"
+								onclick={(event) => event.stopPropagation()}>{goal.title}</a
+							>
 						</span>
-						<span class="w-9 shrink-0 text-right text-xs text-muted tabular-nums">
-							{percent(goal.progress)}
+					{:else if key === 'progress'}
+						<span class="flex items-center gap-2">
+							<span class="min-w-0 flex-1">
+								<ProgressBar
+									value={goal.progress}
+									height={5}
+									color={colorOf(goal)}
+									showValue={false}
+								/>
+							</span>
+							<span class="w-9 shrink-0 text-right text-xs text-muted tabular-nums">
+								{percent(goal.progress)}
+							</span>
 						</span>
-					</span>
-				{/if}
-			{/snippet}
-		</DataTable>
+					{/if}
+				{/snippet}
+			</DataTable>
+		{/if}
 	</div>
 </section>
