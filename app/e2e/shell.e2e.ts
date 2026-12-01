@@ -205,14 +205,16 @@ test('the palette opens from the search button and Escape closes it', async ({ p
 	await expect(button).toBeFocused();
 });
 
-test('the ideas screen is one h1 over a table, with an empty message for a new user', async ({
+test('the ideas screen is one h1 with a quick line and an empty message for a new user', async ({
 	page
 }) => {
 	await page.goto('/ideas');
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ideas');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Add Idea' })).toBeVisible();
+	await expect(page.getByLabel('New idea title')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add details' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible();
 	await expect(page.getByRole('searchbox', { name: 'Search ideas' })).toBeVisible();
-	await expect(page.getByRole('table', { name: 'Ideas' }).getByText(/No ideas yet/)).toBeVisible();
+	await expect(page.getByText('No ideas yet.')).toBeVisible();
 });

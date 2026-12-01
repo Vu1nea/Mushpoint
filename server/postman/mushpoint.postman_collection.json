@@ -1187,7 +1187,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Learn to bake bread\",\n  \"note\": \"Sourdough first\",\n  \"tagNames\": [\n    \"cooking\",\n    \"someday\"\n  ]\n}"
+              "raw": "{\n  \"title\": \"Learn to bake bread\",\n  \"note\": \"Sourdough first\",\n  \"tagNames\": [\n    \"cooking\",\n    \"someday\"\n  ],\n  \"categoryId\": {{categoryId}}\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/ideas",

@@ -8,6 +8,7 @@ function idea(id: number, title: string, note: string | null = null, tags: strin
 		title,
 		note,
 		promotedGoalId: null,
+		categoryId: null,
 		tags: tags.map((name, i) => ({ id: id * 100 + i, name })),
 		createdAt: '2026-01-01T00:00:00Z',
 		updatedAt: '2026-01-01T00:00:00Z'

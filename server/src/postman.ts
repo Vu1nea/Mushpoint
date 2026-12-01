@@ -156,7 +156,7 @@ export const FOLDERS: Folder[] = [
         name: 'Create idea',
         method: 'post',
         path: '/ideas',
-        body: { title: 'Learn to bake bread', note: 'Sourdough first', tagNames: ['cooking', 'someday'] },
+        body: { title: 'Learn to bake bread', note: 'Sourdough first', tagNames: ['cooking', 'someday'], categoryId: '{{categoryId}}' },
         capture: { variable: 'ideaId', field: 'id' },
         status: 200
       },

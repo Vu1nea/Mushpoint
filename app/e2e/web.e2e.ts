@@ -19,7 +19,7 @@ const PNG = Buffer.from(
 const goalCards = (page: Page) =>
 	page.getByRole('list', { name: 'All goals' }).getByRole('listitem');
 
-const ideaRows = (page: Page) => page.getByRole('table', { name: 'Ideas' }).getByRole('row');
+const ideaCards = (page: Page) => page.getByRole('list', { name: 'Ideas' }).getByRole('listitem');
 
 /** Deletes a row or card through its menu when it exists; a no-op when it is already gone. */
 async function removeRow(page: Page, path: string, items: Locator, title: string) {
@@ -184,7 +184,7 @@ test('Ctrl+K opens the command palette and Enter opens the first match', async (
 	}
 });
 
-test('ideas are rows with tag chips; search, tag filter and the row menu work', async ({
+test('ideas are seed packet cards; capture, edit, search, tag filter and planting work', async ({
 	page,
 	signIn
 }) => {
@@ -195,35 +195,48 @@ test('ideas are rows with tag chips; search, tag filter and the row menu work', 
 	await signIn(page, 'a');
 	try {
 		await page.goto('/ideas');
-		for (const [name, tags] of [
-			[title, [tag, 'alpha']],
-			[other, []]
-		] as const) {
-			await page.getByLabel('New idea title').fill(name);
-			const tagField = page.getByLabel('Tags for the new idea');
-			for (const t of tags) {
-				await tagField.fill(t);
-				await tagField.press('Enter');
-			}
-			await page.getByRole('button', { name: 'Add Idea' }).click();
-			await expect(page.getByRole('table', { name: 'Ideas' }).getByText(name)).toBeVisible();
+		const cards = ideaCards(page);
+		const quickLine = page.getByLabel('New idea title');
+		for (const name of [title, other]) {
+			await quickLine.fill(name);
+			await quickLine.press('Enter');
+			await expect(cards.filter({ hasText: name })).toBeVisible();
+			await expect(quickLine).toHaveValue('');
 		}
 
-		const table = page.getByRole('table', { name: 'Ideas' });
-		const row = table.getByRole('row').filter({ hasText: title });
-		await expect(row).toBeVisible();
-		await expect(row.getByText(tag, { exact: true })).toBeVisible();
+		// Details stay folded until asked for, and are saved with the idea.
+		const detailed = `Detailed ${suffix}`;
+		await page.getByRole('button', { name: 'Add details' }).click();
+		await page.getByLabel('Note (optional)').fill('worth keeping');
+		await quickLine.fill(detailed);
+		await quickLine.press('Enter');
+		await expect(cards.filter({ hasText: detailed })).toContainText('worth keeping');
+		await expect(page.getByLabel('Note (optional)')).toBeHidden();
 
-		// Search narrows the rows by title and by tag name; no match shows the empty message.
+		// Tags are added from the edit drawer, which the card's menu opens.
+		const card = cards.filter({ hasText: title });
+		await card.getByRole('button', { name: `Actions for ${title}` }).click();
+		await page.getByRole('menuitem', { name: 'Edit' }).click();
+		const form = page.getByRole('dialog', { name: 'Edit Idea' });
+		await expect(form.getByLabel('Category')).toBeVisible();
+		const tagField = form.getByLabel('Idea tags');
+		await tagField.fill(tag);
+		await tagField.press('Enter');
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(form).toBeHidden();
+		await expect(card.getByText(tag, { exact: true })).toBeVisible();
+
+		// Search narrows the cards by title and by tag name; no match shows the empty message.
 		const search = page.getByRole('searchbox', { name: 'Search ideas' });
 		await search.fill(suffix.toUpperCase());
-		await expect(table.getByRole('row').filter({ hasText: other })).toBeVisible();
+		await expect(cards.filter({ hasText: other })).toBeVisible();
 		await search.fill(tag);
-		await expect(table.getByRole('row').filter({ hasText: other })).toHaveCount(0);
-		await expect(row).toBeVisible();
+		await expect(cards.filter({ hasText: other })).toHaveCount(0);
+		await expect(card).toBeVisible();
 		await search.fill('no-such-idea-zzz');
-		await expect(table.getByText('No ideas match.')).toBeVisible();
-		await search.fill('');
+		await expect(page.getByText('No ideas match.')).toBeVisible();
+		await page.getByRole('button', { name: 'Clear search and filters' }).click();
+		await expect(cards.filter({ hasText: other })).toBeVisible();
 
 		// The tag filter drives the URL.
 		await page
@@ -231,17 +244,23 @@ test('ideas are rows with tag chips; search, tag filter and the row menu work', 
 			.getByRole('link', { name: tag, exact: true })
 			.click();
 		await expect(page).toHaveURL(/tag=/);
-		await expect(table.getByRole('row').filter({ hasText: other })).toHaveCount(0);
-		await expect(row).toBeVisible();
+		await expect(cards.filter({ hasText: other })).toHaveCount(0);
+		await expect(card).toBeVisible();
 
-		await row.getByRole('button', { name: `Actions for ${title}` }).click();
+		await card.getByRole('button', { name: `Actions for ${title}` }).click();
 		const menu = page.getByRole('menu');
-		for (const item of ['Edit', 'Promote to goal', 'Delete']) {
+		for (const item of ['Edit', 'Delete']) {
 			await expect(menu.getByRole('menuitem', { name: item })).toBeVisible();
 		}
 		await page.keyboard.press('Escape');
+
+		await card.getByRole('button', { name: `Plant it: ${title}` }).click();
+		const goalForm = page.getByRole('dialog', { name: 'New Goal' });
+		await expect(goalForm.getByLabel('Title')).toHaveValue(title);
+		await page.keyboard.press('Escape');
 	} finally {
-		for (const name of [title, other]) await removeRow(page, '/ideas', ideaRows(page), name);
+		for (const name of [title, other, `Detailed ${suffix}`])
+			await removeRow(page, '/ideas', ideaCards(page), name);
 	}
 });
 

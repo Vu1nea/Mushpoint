@@ -33,6 +33,7 @@ const idea = (id: number, title: string): Idea => ({
 	title,
 	note: null,
 	promotedGoalId: null,
+	categoryId: null,
 	tags: [],
 	createdAt: ts,
 	updatedAt: ts
