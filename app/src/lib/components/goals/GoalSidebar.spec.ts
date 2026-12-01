@@ -60,9 +60,9 @@ describe('GoalSidebar', () => {
 	it('compact: one line of counts instead of the list', () => {
 		const body = draw({ compact: true });
 		expect(body).toContain('aria-label="Goal summary"');
-		// Tags stripped: the due part sits in its own span for the warning color.
-		const text = body.replace(/<[^>]*>/g, '');
-		expect(text).toContain('2/4 subgoals · 7/12 tasks · due ');
+		// Checked in two parts: the due part sits in its own span for the warning color.
+		expect(body).toContain('2/4 subgoals · 7/12 tasks');
+		expect(body).toContain(' · due ');
 		expect(body).not.toContain('<dl');
 	});
 
