@@ -179,7 +179,7 @@ test('the settings screen is one h1 over flat sections headed in order', async (
 
 test('the task drawer offers every cadence', async ({ page }) => {
 	await page.goto('/tasks');
-	await page.getByRole('button', { name: 'New Task', exact: true }).click();
+	await page.getByRole('button', { name: 'New Task', exact: true }).first().click();
 
 	await page.getByRole('combobox', { name: 'Repeats' }).click();
 	for (const option of ["Doesn't repeat", 'Daily', 'Weekdays', 'Weekly']) {

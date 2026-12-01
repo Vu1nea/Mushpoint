@@ -91,7 +91,7 @@ test('the task list filters by status, offers Edit and Delete, and contains a lo
 	await signIn(page, 'a');
 	try {
 		await page.goto('/tasks');
-		await page.getByRole('button', { name: 'New Task', exact: true }).click();
+		await page.getByRole('button', { name: 'New Task', exact: true }).first().click();
 		const drawer = page.getByRole('dialog', { name: 'New Task' });
 		await drawer.getByLabel('Title').fill(longTitle);
 		await drawer.getByRole('button', { name: 'Create' }).click();
@@ -332,7 +332,7 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 
 	await test.step('A creates a daily task and ticks it', async () => {
 		await page.goto('/tasks');
-		await page.getByRole('button', { name: 'New Task', exact: true }).click();
+		await page.getByRole('button', { name: 'New Task', exact: true }).first().click();
 		const dialog = page.getByRole('dialog', { name: 'New Task' });
 		await dialog.getByLabel('Title').fill('E2E task');
 		// A daily task is due today, so it shows up with a checkbox on the dashboard.
