@@ -7,34 +7,45 @@
 		RECURRENCE_OPTIONS,
 		setSubgoalComplete,
 		type Recurrence,
-		type SubgoalDetail
+		type SubgoalDetail,
+		type TaskSummary
 	} from '$lib/api';
-	import { dueLabel, dueTone, percent } from '$lib/format';
+	import { dueLabel, dueTone } from '$lib/format';
+	import { subgoalMark, taskCount } from '$lib/goalRows';
 	import { motion } from '$lib/motion';
 	import { optimistic } from '$lib/optimistic';
 	import Checkbox from 'mushpoint-design/svelte/Checkbox.svelte';
 	import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 	import Icon from '../ui/Icon.svelte';
-	import ProgressBar from 'mushpoint-design/svelte/ProgressBar.svelte';
 	import Select from 'mushpoint-design/svelte/Select.svelte';
 	import TaskRow from '../tasks/TaskRow.svelte';
-	import { button, field } from '../ui';
+	import { button } from '../ui';
+	import InlineAdd from './InlineAdd.svelte';
+	import SubgoalRing from './SubgoalRing.svelte';
 
-	interface Props {
-		subgoal: SubgoalDetail;
+	/** Either a subgoal, or the goal's direct tasks shown as one more row. */
+	type Row =
+		| { subgoal: SubgoalDetail; onEdit: () => void; other?: never }
+		| { other: { goalId: number; tasks: TaskSummary[] }; subgoal?: never; onEdit?: never };
+
+	type Props = Row & {
 		onMutated: () => Promise<void> | void;
 		onError: (error: unknown) => void;
-		onEdit: () => void;
-		delay?: string;
-	}
+		initiallyOpen?: boolean;
+	};
 
-	let { subgoal, onMutated, onError, onEdit, delay = '0ms' }: Props = $props();
+	let { subgoal, other, onMutated, onError, onEdit, initiallyOpen = false }: Props = $props();
 
-	let expanded = $state(false);
+	// svelte-ignore state_referenced_locally
+	let expanded = $state(initiallyOpen);
 	let busy = $state(false);
-	let newTaskTitle = $state('');
 	let newTaskRecurrence = $state('');
 	let confirmingDelete = $state(false);
+
+	const title = $derived(subgoal ? subgoal.title : 'Other tasks');
+	const tasks = $derived(subgoal ? subgoal.tasks : other!.tasks);
+	const count = $derived(taskCount(tasks));
+	const done = $derived(subgoal ? subgoal.progress >= 1 : false);
 
 	async function run(action: () => Promise<unknown>) {
 		busy = true;
@@ -51,12 +62,12 @@
 	/** The tick as the user just set it, shown until fresh data arrives. */
 	let pendingComplete = $state<boolean | null>(null);
 
-	function toggleComplete(checked: boolean) {
+	function toggleComplete(id: number, checked: boolean) {
 		return optimistic({
-			key: `subgoal:${subgoal.id}`,
+			key: `subgoal:${id}`,
 			apply: () => (pendingComplete = checked),
 			revert: () => (pendingComplete = null),
-			call: () => setSubgoalComplete(subgoal.id, checked),
+			call: () => setSubgoalComplete(id, checked),
 			refresh: async () => {
 				await onMutated();
 			},
@@ -65,32 +76,41 @@
 		});
 	}
 
-	async function removeSubgoal() {
+	async function removeSubgoal(id: number) {
 		confirmingDelete = false;
-		await run(() => deleteSubgoal(subgoal.id));
+		await run(() => deleteSubgoal(id));
 	}
 
-	async function addTask(event: SubmitEvent) {
-		event.preventDefault();
-		const title = newTaskTitle.trim();
-		if (!title) return;
+	async function addTask(taskTitle: string) {
 		const recurrence = (newTaskRecurrence || null) as Recurrence | null;
-		newTaskTitle = '';
 		newTaskRecurrence = '';
-		await run(() =>
-			createTask({
-				title,
-				dueDate: null,
-				goalId: null,
-				subgoalId: subgoal.id,
-				recurrence
-			})
-		);
+		const parent = subgoal
+			? { goalId: null, subgoalId: subgoal.id }
+			: { goalId: other!.goalId, subgoalId: null };
+		await run(() => createTask({ title: taskTitle, dueDate: null, ...parent, recurrence }));
 	}
+
+	const rowAction = `${button.bare} mp-hit opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100`;
 </script>
 
 <li class="list-none">
 	<div class="group flex min-h-11 items-center gap-2.5 py-2 sm:gap-3.5">
+		<span class="flex w-4.5 shrink-0 justify-center">
+			{#if subgoal}
+				{#if subgoalMark(subgoal) === 'ring'}
+					<SubgoalRing progress={subgoal.progress} label={subgoal.title} />
+				{:else}
+					<!-- No task counts toward progress (habits are excluded), so the
+					     subgoal's own checkbox is its progress. -->
+					<Checkbox
+						checked={pendingComplete ?? subgoal.isComplete}
+						label="Mark {subgoal.title} complete"
+						onchange={(checked) => toggleComplete(subgoal.id, checked)}
+					/>
+				{/if}
+			{/if}
+		</span>
+
 		<button
 			type="button"
 			class="flex min-w-0 flex-1 items-center gap-2.5 text-left sm:gap-3.5"
@@ -101,93 +121,81 @@
 				name="chevron-right"
 				size={14}
 				weight={2.4}
-				class="text-muted transition-transform duration-200 {expanded ? 'rotate-90' : ''}"
+				class="shrink-0 text-muted transition-transform duration-200 {expanded ? 'rotate-90' : ''}"
 			/>
-			<div class="min-w-0 flex-1">
-				<p class="mb-1 truncate text-sm font-semibold">{subgoal.title}</p>
-				<ProgressBar
-					value={subgoal.progress}
-					label="{subgoal.title} progress"
-					showValue={false}
-					height={5}
-					color="var(--mp-accent-secondary)"
-					{delay}
-				/>
-			</div>
-			<span class="w-10 shrink-0 text-right text-xs text-muted tabular-nums"
-				>{percent(subgoal.progress)}</span
-			>
 			<span
-				class="shrink-0 text-right text-xs whitespace-nowrap sm:w-32 {dueTone(subgoal.dueDate) ===
-				'overdue'
+				class="min-w-0 flex-1 truncate text-sm font-semibold {done
+					? 'text-muted line-through'
+					: ''}"
+			>
+				{title}
+			</span>
+			<span class="w-10 shrink-0 text-right text-xs text-muted tabular-nums">
+				{count.done}/{count.total}
+			</span>
+			<span
+				class="shrink-0 text-right text-xs whitespace-nowrap sm:w-32 {dueTone(
+					subgoal?.dueDate ?? null
+				) === 'overdue'
 					? 'text-warn'
 					: 'text-muted'}"
 			>
-				{subgoal.dueDate ? dueLabel(subgoal.dueDate) : ''}
+				{subgoal?.dueDate ? dueLabel(subgoal.dueDate) : ''}
 			</span>
 		</button>
 
-		<button
-			type="button"
-			class="{button.bare} mp-hit opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-			onclick={onEdit}
-		>
-			<Icon name="edit" size={14} label="Edit {subgoal.title}" />
-		</button>
-		<button
-			type="button"
-			class="{button.bare} mp-hit opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-			disabled={busy}
-			onclick={() => (confirmingDelete = true)}
-		>
-			<Icon name="trash" size={14} label="Delete {subgoal.title}" />
-		</button>
+		<!-- Kept (empty) on the other-tasks row so the columns line up. -->
+		<span class="flex w-14 shrink-0 justify-end gap-1.5">
+			{#if subgoal}
+				<button type="button" class={rowAction} onclick={onEdit}>
+					<Icon name="edit" size={14} label="Edit {subgoal.title}" />
+				</button>
+				<button
+					type="button"
+					class={rowAction}
+					disabled={busy}
+					onclick={() => (confirmingDelete = true)}
+				>
+					<Icon name="trash" size={14} label="Delete {subgoal.title}" />
+				</button>
+			{/if}
+		</span>
 	</div>
 
-	<ConfirmDialog
-		open={confirmingDelete}
-		title="Delete “{subgoal.title}”?"
-		body="Its tasks stay, moved to the goal directly. This cannot be undone."
-		{busy}
-		onConfirm={removeSubgoal}
-		onCancel={() => (confirmingDelete = false)}
-	/>
+	{#if subgoal}
+		<ConfirmDialog
+			open={confirmingDelete}
+			title="Delete “{subgoal.title}”?"
+			body="Its tasks stay, moved to the goal directly. This cannot be undone."
+			{busy}
+			onConfirm={() => removeSubgoal(subgoal.id)}
+			onCancel={() => (confirmingDelete = false)}
+		/>
+	{/if}
 
 	{#if expanded}
-		<div class="flex flex-col gap-2 pb-3 pl-6 sm:pl-8" transition:slide={{ duration: motion(180) }}>
-			{#if subgoal.tasks.length > 0}
-				<ul class="flex flex-col">
-					{#each subgoal.tasks as task (task.id)}
+		<div
+			class="flex flex-col items-start gap-2 pb-3 pl-7 sm:pl-8"
+			transition:slide={{ duration: motion(180) }}
+		>
+			{#if tasks.length > 0}
+				<ul class="flex w-full flex-col">
+					{#each tasks as task (task.id)}
 						<TaskRow {task} {onMutated} {onError} />
 					{/each}
 				</ul>
 			{/if}
-			{#if !subgoal.tasks.some((task) => task.recurrence === null)}
-				<!-- The backend averages only tasks that count toward progress (recurrence
-				     is null); habits are excluded. With no such task, there is nothing to
-				     average, so the subgoal's own checkbox is its progress instead. -->
-				<Checkbox
-					checked={pendingComplete ?? subgoal.isComplete}
-					label="Mark {subgoal.title} complete"
-					showLabel
-					onchange={toggleComplete}
-				/>
-			{/if}
 
-			<form class="mt-1 flex gap-2" onsubmit={addTask}>
-				<input
-					class="{field.input} min-w-0 flex-1 py-2 text-sm"
-					bind:value={newTaskTitle}
-					placeholder="Add a task…"
-					aria-label="New task for {subgoal.title}"
-				/>
-				<Select
-					class="w-37.5 shrink-0"
-					ariaLabel="New task for {subgoal.title} repeats"
-					bind:value={newTaskRecurrence}
-					options={RECURRENCE_OPTIONS}
-				/>
-			</form>
+			<InlineAdd label="+ Add task" inputLabel="New task in {title}" onAdd={addTask}>
+				{#snippet extra()}
+					<Select
+						class="w-37.5 shrink-0"
+						ariaLabel="New task in {title} repeats"
+						bind:value={newTaskRecurrence}
+						options={RECURRENCE_OPTIONS}
+					/>
+				{/snippet}
+			</InlineAdd>
 		</div>
 	{/if}
 </li>

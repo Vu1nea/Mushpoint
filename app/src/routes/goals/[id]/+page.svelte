@@ -33,7 +33,6 @@
 	import { button, field } from '$lib/components/ui';
 	import { dueLabel, safeHref } from '$lib/format';
 	import { goalStats } from '$lib/goalStats';
-	import { stagger } from '$lib/motion';
 	import { categoryColor } from '$lib/theme/category';
 
 	type GoalView = 'list' | 'kanban' | 'timeline';
@@ -308,13 +307,12 @@
 								</p>
 							{:else}
 								<ul class="mt-2 divide-y divide-subtle" aria-label="Subgoals">
-									{#each goal.subgoals as subgoal, index (subgoal.id)}
+									{#each goal.subgoals as subgoal (subgoal.id)}
 										<SubgoalRow
 											{subgoal}
 											onMutated={invalidateAll}
 											onError={(error) => (actionError = error)}
 											onEdit={() => (editingSubgoal = subgoal)}
-											delay={stagger(index)}
 										/>
 									{/each}
 								</ul>
