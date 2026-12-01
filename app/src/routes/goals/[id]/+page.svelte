@@ -9,6 +9,7 @@
 		deleteGoal,
 		deleteTask,
 		RECURRENCE_OPTIONS,
+		updateGoal,
 		type Recurrence,
 		type Subgoal,
 		type TaskSummary
@@ -33,6 +34,7 @@
 	import Tabs from '$lib/components/ui/Tabs.svelte';
 	import { button } from '$lib/components/ui';
 	import { safeHref } from '$lib/format';
+	import { toGoalInput } from '$lib/goalInput';
 	import { goalStats } from '$lib/goalStats';
 
 	type GoalView = 'list' | 'kanban' | 'timeline';
@@ -126,6 +128,13 @@
 		addLinks?.querySelector('button')?.focus();
 	}
 
+	async function saveMotivation(motivationText: string) {
+		const goal = data.goal;
+		if (!goal) return;
+		const input = { ...toGoalInput(goal), motivationText: motivationText || null };
+		await run(() => updateGoal(goal.id, input));
+	}
+
 	async function removeGoal() {
 		if (!data.goal) return;
 		busy = true;
@@ -179,7 +188,7 @@
 		dueDate: goal.dueDate,
 		motivation: goal.motivationText,
 		description: goal.description,
-		onEdit: () => (editing = true)
+		onSaveMotivation: saveMotivation
 	}}
 
 	<div class="page-gutter pt-5 md:pt-7">
@@ -193,11 +202,7 @@
 
 	<!-- Never dimmed as a whole: the status control's dialogs and the task views' popups
 	     are fixed-position, and a filter on an ancestor would trap them. -->
-	<div
-		class={view === 'list'
-			? 'lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4'
-			: ''}
-	>
+	<div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
 		<div class="min-w-0 lg:col-start-2 lg:row-start-1">
 			<PageHeader
 				title={goal.title}
@@ -235,7 +240,10 @@
 			{/if}
 
 			<div class="page-gutter pb-8">
-				<GoalSidebar {...sidebar} compact class="mb-5 {dim} {view === 'list' ? 'lg:hidden' : ''}" />
+				<!-- Keyed, so a half-typed reason never carries over to another goal. -->
+				{#key goal.id}
+					<GoalSidebar {...sidebar} compact class="mb-5 lg:hidden {dim}" />
+				{/key}
 
 				<Tabs
 					id="goal-view"
@@ -281,7 +289,12 @@
 						{/if}
 
 						<div bind:this={addLinks} class="mt-3 flex flex-wrap items-center gap-x-5">
-							<InlineAdd label="+ Add subgoal" inputLabel="New subgoal" onAdd={addSubgoal}>
+							<InlineAdd
+								label="+ Add subgoal"
+								inputLabel="New subgoal"
+								onAdd={addSubgoal}
+								onCancel={() => (newSubgoalDue = '')}
+							>
 								{#snippet extra()}
 									<DatePicker
 										bind:value={newSubgoalDue}
@@ -296,6 +309,7 @@
 									label="+ Add task to goal"
 									inputLabel="New direct task"
 									onAdd={addDirectTask}
+									onCancel={() => (newTaskRecurrence = '')}
 								>
 									{#snippet extra()}
 										<Select
@@ -326,13 +340,13 @@
 			</div>
 		</div>
 
-		{#if view === 'list'}
-			<!-- After the work in DOM order; the grid places it on the left. -->
+		<!-- After the work in DOM order; the grid places it on the left. -->
+		{#key goal.id}
 			<GoalSidebar
 				{...sidebar}
 				class="hidden pb-6 pl-8 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto {dim}"
 			/>
-		{/if}
+		{/key}
 	</div>
 
 	<GoalDrawer

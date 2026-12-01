@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 
+	import Icon from '../ui/Icon.svelte';
 	import { button, field } from '../ui';
 
 	interface Props {
@@ -11,10 +12,20 @@
 		onAdd: (title: string) => Promise<void> | void;
 		/** A picker beside the input; the parent binds its value. */
 		extra?: Snippet;
+		/** Runs on cancel, so the parent can clear its picker. */
+		onCancel?: () => void;
 		open?: boolean;
 	}
 
-	let { label, inputLabel, placeholder, onAdd, extra, open = $bindable(false) }: Props = $props();
+	let {
+		label,
+		inputLabel,
+		placeholder,
+		onAdd,
+		extra,
+		onCancel,
+		open = $bindable(false)
+	}: Props = $props();
 
 	let title = $state('');
 	let input = $state<HTMLInputElement>();
@@ -34,13 +45,19 @@
 		onAdd(value);
 	}
 
-	async function onKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return;
-		event.preventDefault();
+	/** Drops the draft and goes back to the link. Items already added stay. */
+	async function cancel() {
 		open = false;
 		title = '';
+		onCancel?.();
 		await tick();
 		link?.focus();
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		event.preventDefault();
+		cancel();
 	}
 </script>
 
@@ -55,6 +72,9 @@
 			onkeydown={onKeydown}
 		/>
 		{@render extra?.()}
+		<button type="button" class="{button.bare} mp-hit self-center" onclick={cancel}>
+			<Icon name="close" size={15} weight={2} label="Cancel" />
+		</button>
 	</form>
 {:else}
 	<button bind:this={link} type="button" class="{button.bare} mp-hit" onclick={() => (open = true)}>

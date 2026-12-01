@@ -16,4 +16,10 @@ describe('InlineAdd', () => {
 		expect(body).toContain('<form');
 		expect(body).toContain('aria-label="New subgoal"');
 	});
+
+	it('offers a cancel button that does not submit the form', () => {
+		const body = render(InlineAdd, { props: { ...base, open: true } }).body;
+		expect(body).toMatch(/<button[^>]*type="button"/);
+		expect(body).toContain('aria-label="Cancel"');
+	});
 });

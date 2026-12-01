@@ -186,7 +186,12 @@
 				</ul>
 			{/if}
 
-			<InlineAdd label="+ Add task" inputLabel="New task in {title}" onAdd={addTask}>
+			<InlineAdd
+				label="+ Add task"
+				inputLabel="New task in {title}"
+				onAdd={addTask}
+				onCancel={() => (newTaskRecurrence = '')}
+			>
 				{#snippet extra()}
 					<Select
 						class="w-37.5 shrink-0"

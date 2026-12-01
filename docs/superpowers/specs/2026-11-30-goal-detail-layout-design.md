@@ -19,7 +19,7 @@ percent, stats and the reason for the goal. The right column holds only the work
 
 - Goals: two-column layout with a sticky sidebar. Lighter subgoal rows. Direct tasks
   become one group in the subgoal list. Add forms open on demand. A compact strip
-  replaces the sidebar on phones and on the Kanban and Timeline views.
+  replaces the sidebar below `lg`.
 - Non-goals: server or API changes. Kanban, Timeline, drawers and confirm dialogs keep
   their behavior. The Goals list page stays as it is. No new data on the page.
 - Anti-goals: a page that hides actions people use every day; a plant that differs
@@ -77,12 +77,20 @@ The progress bar in the summary is removed: the percent and the plant carry it.
 Archived goals dim the sidebar as today (`dim`). The filter stays off any ancestor of
 the status control's dialogs.
 
-### Compact strip (phones, and Kanban/Timeline at every width)
+Updated after review: with no motivation, "+ Add why this goal matters" is a textbox in
+place. Once text is typed, "Save changes" appears and saves it to the goal. The note's
+edit button swaps the note for the same textbox, filled in; "Save changes" appears once
+the text differs. Escape, or leaving it unchanged, brings the note back. Saving it empty
+clears the reason.
+
+### Compact strip (below `lg`)
+
+Updated after review: at `lg` and up the sidebar stays on all three views, with the
+same note and description on each.
 
 One row above the tabs: small plant (about 40px), percent, then
 "2/4 subgoals · 7/12 tasks · due Dec 14" (wraps on narrow screens). A "Why" button
-expands the note and description below the strip. The button is not shown when both
-are empty. Kanban and Timeline get the full width below the strip.
+expands the note and description below the strip. The button is not shown when both are empty. 
 
 ### List view
 
@@ -128,7 +136,7 @@ Subgoals and direct tasks form one list:
   after the work in DOM order, as `GoalNote` does today.
 - The compact strip is a separate placement, first in DOM order above the tabs, so its
   "Why" toggle and panel sit where they appear. CSS shows either the strip or the
-  sidebar, by breakpoint and view (builder check; my call).
+  sidebar, by breakpoint.
 - The subgoal row header is split: status mark, then the expand button, then edit and
   delete. A checkbox can't sit inside a button.
 

@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	import { dueLabel, dueTone } from '$lib/format';
 	import type { GoalStats } from '$lib/goalStats';
 	import Icon from '../ui/Icon.svelte';
 	import { button } from '../ui';
 	import GoalPlant from './GoalPlant.svelte';
+	import MotivationEditor from './MotivationEditor.svelte';
 
 	interface Props {
 		stats: GoalStats;
@@ -12,8 +15,9 @@
 		dueDate: string | null;
 		motivation: string | null | undefined;
 		description: string | null | undefined;
-		onEdit: () => void;
-		/** One-row strip for phones and the full-width views. */
+		/** Saves the motivation typed in place; an empty string clears it. */
+		onSaveMotivation: (motivation: string) => Promise<void>;
+		/** One-row strip for narrow screens. */
 		compact?: boolean;
 		class?: string;
 	}
@@ -24,7 +28,7 @@
 		dueDate,
 		motivation,
 		description,
-		onEdit,
+		onSaveMotivation,
 		compact = false,
 		class: className = ''
 	}: Props = $props();
@@ -37,6 +41,21 @@
 	let whyOpen = $state(false);
 	let motivationOpen = $state(false);
 	let descriptionOpen = $state(false);
+	let editingNote = $state(false);
+	let editButton = $state<HTMLButtonElement>();
+
+	// Fresh data (a save) puts the note back.
+	$effect(() => {
+		void motivation;
+		editingNote = false;
+	});
+
+	async function stopEditing(refocus: boolean) {
+		editingNote = false;
+		if (!refocus) return;
+		await tick();
+		editButton?.focus();
+	}
 
 	const longMotivation = $derived((motivation?.length ?? 0) > LONG_MOTIVATION);
 	const longDescription = $derived((description?.length ?? 0) > LONG_DESCRIPTION);
@@ -57,7 +76,9 @@
 {/snippet}
 
 {#snippet why()}
-	{#if motivation}
+	{#if motivation && editingNote}
+		<MotivationEditor saved={motivation} onSave={onSaveMotivation} onCancel={stopEditing} />
+	{:else if motivation}
 		<div
 			class="group relative mt-2 rounded-control bg-accent/15 px-5 pt-6 pb-5 shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)]"
 		>
@@ -75,9 +96,10 @@
 				“{motivation}”
 			</p>
 			<button
+				bind:this={editButton}
 				type="button"
 				class="{button.bare} mp-hit absolute top-2 right-2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-				onclick={onEdit}
+				onclick={() => (editingNote = true)}
 			>
 				<Icon name="edit" size={14} label="Edit motivation" />
 			</button>
@@ -86,13 +108,7 @@
 			{/if}
 		</div>
 	{:else}
-		<button
-			type="button"
-			class="rounded-control border border-dashed border-accent/30 px-4 py-3 text-left text-sm text-muted transition-colors hover:border-accent/60 hover:bg-accent/5 hover:text-content"
-			onclick={onEdit}
-		>
-			+ Add why this goal matters
-		</button>
+		<MotivationEditor onSave={onSaveMotivation} />
 	{/if}
 
 	{#if description}

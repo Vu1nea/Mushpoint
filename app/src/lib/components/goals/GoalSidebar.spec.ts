@@ -19,7 +19,7 @@ function draw(over: Record<string, unknown> = {}) {
 		dueDate: '2099-12-14',
 		motivation: 'Because',
 		description: null,
-		onEdit: () => {},
+		onSaveMotivation: async () => {},
 		...over
 	};
 	return render(GoalSidebar, { props } as unknown as NonNullable<Props>).body;
