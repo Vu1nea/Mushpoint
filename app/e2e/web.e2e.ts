@@ -308,19 +308,26 @@ test('two users: A builds data and deletes the account, B never sees it', async 
 		await expect(page).toHaveURL(/\/goals\/\d+$/);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E goal');
 
-		const summary = page.getByRole('group', { name: 'Summary' });
-		for (const label of ['Progress', 'Subgoals done', 'Tasks done', 'Due']) {
-			await expect(summary).toContainText(label);
-		}
+		const summary = page.getByRole('complementary', { name: 'Goal summary' }).last();
+		await expect(summary).toContainText('complete');
 		await expect(summary).toContainText('0/0');
 
 		const subgoals = page.getByRole('list', { name: 'Subgoals' });
-		await expect(subgoals).toHaveCount(0);
-		await page.getByLabel('New subgoal', { exact: true }).fill('E2E subgoal');
+		await expect(subgoals.getByRole('listitem')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: '+ Add task to goal' })).toBeVisible();
+		await expect(page.getByText('Other tasks')).toBeHidden();
+		await page.getByRole('button', { name: '+ Add subgoal' }).click();
+		const input = page.getByLabel('New subgoal', { exact: true });
+		await input.fill('E2E subgoal');
 		await page.keyboard.press('Enter');
 		await expect(subgoals.getByRole('listitem')).toHaveCount(1);
 		await expect(subgoals).toContainText('E2E subgoal');
 		await expect(summary).toContainText('0/1');
+		// Stays open for the next one; Escape closes it.
+		await expect(input).toBeFocused();
+		await expect(input).toHaveValue('');
+		await page.keyboard.press('Escape');
+		await expect(input).toBeHidden();
 	});
 
 	await test.step('A creates a daily task and ticks it', async () => {

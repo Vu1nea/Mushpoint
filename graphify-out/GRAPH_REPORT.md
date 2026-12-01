@@ -1,17 +1,17 @@
 # Graph Report - Mushpoint  (2026-11-30)
 
 ## Corpus Check
-- 356 files · ~163,072 words
+- 368 files · ~169,088 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 15 file(s) not represented in the graph (top: (none) 10, .example 2, .conf 2)
 
 ## Summary
-- 2663 nodes · 5427 edges · 146 communities (130 shown, 16 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 163 edges (avg confidence: 0.88)
+- 2738 nodes · 5562 edges · 153 communities (137 shown, 16 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 180 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d1a1b63f`
+- Built from commit: `85e66c3d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,17 +21,16 @@
 - SQL Driver & Test DB
 - Security Workflow
 - E2E & A11y Tests
-- api/index.ts
+- DashboardStreaks.svelte
 - CalendarView.svelte
 - File Structure
 - Global Constraints
-- svelte
+- MobileQuickAdd.svelte
 - with
 - server/package.json
 - app.ts
 - ideas/+page.svelte
 - ui.ts
-- db_baseline.rs
 - api/types.ts
 - Goal Detail Page
 - ImageSlot
@@ -63,11 +62,11 @@
 - dependencies
 - createExternalModules
 - Auth Init & Profile
-- TaskSummary
+- kanban.ts
 - Runtime Config
 - App TS Config
 - Hosted Roadmap
-- signOut
+- MobileMenuSheet.svelte
 - Auth Flow Docs
 - SubgoalCard.svelte
 - UI redesign: flat surface, dense rows
@@ -77,17 +76,17 @@
 - Docker Compose DB
 - devDependencies
 - App Scripts
-- subgoal.ts
+- dueLabel
 - Phase 2 Design Spec
 - Icon.svelte
 - dependencies
 - CI Concurrency
 - Server TS Config
-- mushpoint-design
+- login/+page.svelte
 - Server Design Docs
 - Dependabot
-- helpers.ts
-- MobileQuickAdd.svelte
+- .execute
+- IdeaDrawer.svelte
 - Mushpoint
 - CI Job Env
 - AppError
@@ -102,7 +101,7 @@
 - CI Job Graph
 - Architecture decisions
 - SvelteKit Static Adapter
-- repo/account.ts
+- svelte
 - DashboardTasksToday.svelte
 - CI E2E Secrets
 - vision-board/+page.svelte
@@ -117,7 +116,7 @@
 - Robots.txt
 - Wrench Icon
 - app
-- listCategories
+- api/index.ts
 - DashboardOnTime.svelte
 - By chapter
 - api-service.yaml
@@ -139,15 +138,15 @@
 - resources
 - DashboardCalendar.svelte
 - main.ts
-- svelte-check@^4.4.6
+- app_src_lib_components_ui_index_field
 - Design
 - routes/+page.svelte
 - dueLabel
 - GoalsEmptyState.svelte
 - @types/node@^24.13.3
 - Paper airplane for empty task views
-- visionItem.ts
-- statusTone.ts
+- VisionItemDrawer.svelte
+- GoalSidebar.svelte
 - Paper airplane empty state Implementation Plan
 - Unlit campfire for empty streaks
 - Review Focus
@@ -155,15 +154,22 @@
 - Campfire empty state Implementation Plan
 - DashboardOnTime.spec.ts
 - DashboardTasksToday.spec.ts
-- @axe-core/playwright
-- prettier-plugin-tailwindcss@^0.7.2
-- @sveltejs/adapter-auto@^7.0.1
+- routes/visionItems.ts
+- CaptureIdea.svelte
+- openapi.spec.ts
 - typescript@^6.0.2
+- welcome/+page.svelte
+- DashboardOverdue.svelte
+- layout.spec.ts
+- StreakRow.svelte
+- crumbs.ts
+- prettier@^3.8.1
+- prettier-plugin-svelte@^3.5.1
 
 ## God Nodes (most connected - your core abstractions)
 1. `request()` - 60 edges
-2. `mushpoint-design` - 49 edges
-3. `svelte` - 47 edges
+2. `svelte` - 54 edges
+3. `mushpoint-design` - 50 edges
 4. `AppError` - 34 edges
 5. `nowIso()` - 31 edges
 6. `Phase 1 API Server Implementation Plan` - 30 edges
@@ -173,16 +179,16 @@
 10. `AppError` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `V2 Authentication (Supabase Auth)` --references--> `changePassword()`  [INFERRED]
-  docs/security/asvs-l1.md → app/src/lib/auth/session.svelte.ts
-- `Task 8: Dashboard` --references--> `dashboardStats()`  [INFERRED]
-  docs/superpowers/plans/2026-11-21-ui-redesign.md → app/src/lib/dashboard.ts
-- `Rules that are easy to break` --references--> `isOwnImagePath()`  [INFERRED]
-  CLAUDE.md → server/src/images.ts
+- `List view` --references--> `goalStats()`  [INFERRED]
+  docs/superpowers/specs/2026-11-30-goal-detail-layout-design.md → app/src/lib/goalStats.ts
 - `Builder's calls` --references--> `dueLabel()`  [INFERRED]
   docs/superpowers/specs/2026-11-30-goal-cards-design.md → app/src/lib/format.ts
-- `Task 9: Tasks screen` --references--> `statusTone()`  [INFERRED]
-  docs/superpowers/plans/2026-11-21-ui-redesign.md → app/src/lib/statusTone.ts
+- `Rules that are easy to break` --references--> `isOwnImagePath()`  [INFERRED]
+  CLAUDE.md → server/src/images.ts
+- `Task 8: Dashboard` --references--> `dashboardStats()`  [INFERRED]
+  docs/superpowers/plans/2026-11-21-ui-redesign.md → app/src/lib/dashboard.ts
+- `V2 Authentication (Supabase Auth)` --references--> `changePassword()`  [INFERRED]
+  docs/security/asvs-l1.md → app/src/lib/auth/session.svelte.ts
 
 ## Import Cycles
 - None detected.
@@ -194,19 +200,19 @@
 - **Per-request user isolation flow (verify token, set app.user_id, RLS)** — docs_superpowers_plans_2026_11_06_phase_1_api_server_authenticate, docs_superpowers_plans_2026_11_06_phase_1_api_server_createverifier, docs_superpowers_plans_2026_11_06_phase_1_api_server_makehandle, docs_superpowers_plans_2026_11_06_phase_1_api_server_withuser, docs_superpowers_plans_2026_11_06_phase_1_api_server_0001_init_sql [EXTRACTED 1.00]
 - **Account Deletion and Recovery Flow** — docs_auth_account_deletion_tombstone, docs_auth_finishdeletion, app_readme_route_guard, server_readme_account_deletion, docs_auth_user_tables_test [INFERRED 0.85]
 
-## Communities (146 total, 16 thin omitted)
+## Communities (153 total, 16 thin omitted)
 
 ### Community 0 - "export.spec.ts"
 Cohesion: 0.07
-Nodes (49): x(), y(), express, jose, supertest, createVerifier(), createMemoryAuthAdmin(), owner (+41 more)
+Nodes (47): express, jose, supertest, createVerifier(), Verifier, createMemoryAuthAdmin(), createPool(), pool (+39 more)
 
 ### Community 1 - "idea.ts"
-Cohesion: 0.18
-Nodes (18): remove(), create(), ensureCategory(), get(), IdeaRow, listTags(), map(), mapTag() (+10 more)
+Cohesion: 0.21
+Nodes (12): get(), IdeaRow, listTags(), map(), mapTag(), promote(), promoteToNewGoal(), TagRow (+4 more)
 
 ### Community 2 - "SQL Driver & Test DB"
-Cohesion: 0.11
-Nodes (14): QueryResult, SqlDriver, createPgDriver(), toPg(), bootstrapUser(), DEFAULT_CATEGORIES, pool, users (+6 more)
+Cohesion: 0.08
+Nodes (21): pg, QueryResult, SqlDriver, createPgDriver(), toPg(), bootstrapUser(), DEFAULT_CATEGORIES, pool (+13 more)
 
 ### Community 3 - "Security Workflow"
 Cohesion: 0.05
@@ -214,49 +220,35 @@ Nodes (46): name, permissions, runs-on, steps, name, runs-on, steps, strategy (+
 
 ### Community 4 - "E2E & A11y Tests"
 Cohesion: 0.06
-Nodes (34): PUBLIC_ROUTES, SIGNED_IN_ROUTES, THEMES, WCAG_TAGS, deleteUsers(), APP_ROOT, ENV_FILE, loadE2eEnv() (+26 more)
+Nodes (35): PUBLIC_ROUTES, SIGNED_IN_ROUTES, THEMES, WCAG_TAGS, deleteUsers(), APP_ROOT, ENV_FILE, loadE2eEnv() (+27 more)
 
-### Community 5 - "api/index.ts"
-Cohesion: 0.12
-Nodes (12): StreakCard, pending, Props, card, { streaks, onMutated, onError, class: className = '' }, top, cadence, { card, busy = false, dot, onToggle } (+4 more)
+### Community 5 - "DashboardStreaks.svelte"
+Cohesion: 0.15
+Nodes (10): Props, { title, count, tier = 'rail', sub, actions }, pending, Props, { streaks, onMutated, onError, class: className = '' }, top, { compact = false }, Props (+2 more)
 
 ### Community 6 - "CalendarView.svelte"
-Cohesion: 0.15
-Nodes (29): addDays(), compareDates(), fromUtcDate(), toUtcDate(), weekdayOf(), expectedDays(), isExpectedOn(), stateOf() (+21 more)
+Cohesion: 0.16
+Nodes (28): addDays(), compareDates(), fromUtcDate(), toUtcDate(), weekdayOf(), expectedDays(), isExpectedOn(), stateOf() (+20 more)
 
 ### Community 7 - "File Structure"
 Cohesion: 0.12
 Nodes (16): File Structure, Global Constraints, Review Focus, Task 10: Goals and goal detail, Task 11: Ideas, Task 12: Vision board, Task 13: Settings, account and auth pages, Task 14: Cleanup (+8 more)
 
 ### Community 8 - "Global Constraints"
-Cohesion: 0.33
-Nodes (10): getGoal(), listGoals(), listStreaks(), listSubgoals(), listTasks(), listVisionItems(), load(), load() (+2 more)
+Cohesion: 0.28
+Nodes (11): getGoal(), listGoals(), listStreaks(), listSubgoals(), listTasks(), listVisionItems(), load(), load() (+3 more)
 
-### Community 9 - "svelte"
-Cohesion: 0.06
-Nodes (21): Props, { title, count, tier = 'rail', sub, actions }, { open, title, onClose }, phrase, PHRASES, Props, leave(), leaving (+13 more)
+### Community 9 - "MobileQuickAdd.svelte"
+Cohesion: 0.09
+Nodes (14): { open, title, onClose }, phrase, PHRASES, Props, added(), close(), error, fab (+6 more)
 
 ### Community 10 - "with"
 Cohesion: 0.06
-Nodes (36): activeStatus, busy, closeMoveMenu(), columns, dragOverStatus, filtering, FIRST_PAGES, {
-		goalId = null,
-		tasks,
-		subgoals,
-		goals = [],
-		parentChipMode,
-		onMutated,
-		onError,
-		onEditTask,
-		onDeleteTask,
-		toolbar = true,
-		query = $bindable(NO_FILTER.query),
-		due = $bindable(NO_FILTER.due),
-		goalFilter = $bindable('')
-	} (+28 more)
+Nodes (30): activeStatus, busy, closeMoveMenu(), columns, dragOverStatus, drop(), filtering, FIRST_PAGES (+22 more)
 
 ### Community 11 - "server/package.json"
 Cohesion: 0.06
-Nodes (41): esbuild, express-rate-limit, tsx, @types/express, @types/multer, @types/pg, @types/supertest, express-rate-limit@^8.7.4 (+33 more)
+Nodes (39): esbuild, tsx, @types/express, @types/multer, @types/pg, @types/supertest, devDependencies, esbuild@^0.28.2 (+31 more)
 
 ### Community 12 - "app.ts"
 Cohesion: 0.05
@@ -270,69 +262,72 @@ Nodes (29): activeDay, busy, byDay, closeDay(), dayPanel, dayPanelClose, dayPane
 Cohesion: 0.20
 Nodes (5): dayDots(), defaultSelectedDay(), DOTS_SHOWN, DotTone, dotTone()
 
-### Community 15 - "db_baseline.rs"
-Cohesion: 0.17
-Nodes (3): Crumb, crumbsFor(), SECTIONS
-
 ### Community 16 - "api/types.ts"
-Cohesion: 0.08
-Nodes (25): Category, GOAL_STATUS_LABELS, Idea, Recurrence, RECURRENCE_LABELS, RECURRENCE_OPTIONS, RECURRENCES, Tag (+17 more)
+Cohesion: 0.10
+Nodes (23): CellState, GOAL_STATUSES, GoalStatus, Idea, Recurrence, RECURRENCE_LABELS, RECURRENCE_OPTIONS, RECURRENCES (+15 more)
 
 ### Community 17 - "Goal Detail Page"
-Cohesion: 0.05
-Nodes (36): long, { motivation, description, onEdit, class: className = '' }, open, Props, error, form, Props, { subgoal, onClose, onSaved } (+28 more)
+Cohesion: 0.06
+Nodes (31): tabId(), tabPanelId(), list, {
+		tabs,
+		value,
+		onChange,
+		id,
+		label,
+		class: className = ''
+	}, actionError, addDirectTask(), addingTask, addLinks (+23 more)
 
 ### Community 18 - "ImageSlot"
-Cohesion: 0.09
+Cohesion: 0.12
 Nodes (15): AppError, ErrorKind, UNREACHABLE_MESSAGE, configured, configureHttp(), HttpOptions, Method, onUnauthenticated (+7 more)
 
 ### Community 19 - "vision-board/+page.svelte"
-Cohesion: 0.06
-Nodes (27): { items, class: className = '' }, preview, Props, announcement, board, dragId, dragOverId, drop() (+19 more)
+Cohesion: 0.10
+Nodes (17): { items, class: className = '' }, preview, Props, announcement, board, dragId, dragOverId, drop() (+9 more)
 
 ### Community 20 - "GoalStatusSegment.svelte"
-Cohesion: 0.07
-Nodes (20): addTask(), busy, confirmingDelete, expanded, newTaskRecurrence, newTaskTitle, pendingComplete, Props (+12 more)
+Cohesion: 0.06
+Nodes (26): addTask(), busy, confirmingDelete, count, done, expanded, newTaskRecurrence, pendingComplete (+18 more)
 
 ### Community 21 - "Goal Progress Logic"
-Cohesion: 0.11
-Nodes (31): average(), countsTowardProgress(), goalProgress(), subgoalProgress(), taskCompletion(), fromIdeaIds(), get(), getDetail() (+23 more)
+Cohesion: 0.10
+Nodes (38): average(), countsTowardProgress(), goalProgress(), subgoalProgress(), taskCompletion(), fromIdeaIds(), getDetail(), GoalRow (+30 more)
 
 ### Community 22 - "Phase 1 API Plan"
 Cohesion: 0.14
 Nodes (26): JSON Error Format {kind, message}, Phase 1 API Server Implementation Plan, authenticate middleware, bootstrapUser with pg_advisory_xact_lock, createApp / Deps, createMemoryImageStore, createPgDriver / toPg (?N to $N), createPool (pg Pool, bigint as number) (+18 more)
 
 ### Community 23 - "CommandPalette.svelte"
-Cohesion: 0.09
-Nodes (23): Task, active, choose(), data, error, hits, input, KIND_LABEL (+15 more)
+Cohesion: 0.08
+Nodes (25): Goal, GoalDetail, Task, active, choose(), data, error, hits (+17 more)
 
 ### Community 24 - "tasks/+page.svelte"
 Cohesion: 0.06
-Nodes (36): setStreakGraceDays(), { compact = false, class: className = '', iconSize = 16 }, dark, label, otherTheme, Props, tabId(), tabPanelId() (+28 more)
+Nodes (32): setStreakGraceDays(), auth, { compact = false, class: className = '', iconSize = 16 }, dark, label, otherTheme, Props, isTheme() (+24 more)
 
 ### Community 25 - "app/package.json"
-Cohesion: 0.05
-Nodes (51): V4 Access control, Ctx, Handle, isOwnImagePath(), parseDateOrThrow(), goalsRouter(), ownGoalInput(), ideasRouter() (+43 more)
+Cohesion: 0.06
+Nodes (42): Handle, categoriesRouter(), ownGoalInput(), ideasRouter(), settingsRouter(), streaksRouter(), subgoalsRouter(), tasksRouter() (+34 more)
 
 ### Community 26 - "format.ts"
-Cohesion: 0.07
-Nodes (22): CellState, DayCell, cellClasses, { cells, active = true }, Props, cells, html(), cellClasses (+14 more)
+Cohesion: 0.09
+Nodes (18): p, { progress, label }, Props, cellClasses, { cells, active = true }, Props, cellClasses, { cells, active = true } (+10 more)
 
 ### Community 27 - "app.ts"
-Cohesion: 0.10
-Nodes (37): multer, pg, multer@^2.5.0, createApp(), Deps, Verifier, AuthAdmin, withUser() (+29 more)
+Cohesion: 0.14
+Nodes (22): createApp(), Deps, AuthAdmin, ErrorKind, authenticate(), errorHandler(), INTERNAL, logFor() (+14 more)
 
 ### Community 28 - "Self-review notes"
-Cohesion: 0.13
-Nodes (19): sharp, sharp@^0.35.5, jpegWithGps(), solid(), ascii(), AVATAR_SIZE, checkedUpload(), EXTENSIONS (+11 more)
+Cohesion: 0.12
+Nodes (24): sharp, sharp@^0.35.5, createSupabaseAuthAdmin(), jpegWithGps(), solid(), ascii(), AVATAR_SIZE, checkedUpload() (+16 more)
 
 ### Community 29 - "VisionItemDrawer.svelte"
 Cohesion: 0.08
-Nodes (34): exportAccount(), removeAvatar(), setAvatar(), setUsername(), busy, clearAvatar(), confirmPassword, currentPassword (+26 more)
+Nodes (29): exportAccount(), removeAvatar(), setAvatar(), busy, clearAvatar(), confirmPassword, currentPassword, deleteConfirmed (+21 more)
 
 ### Community 30 - "api/ideas.ts"
-Cohesion: 0.14
-Nodes (15): createGoal(), deleteGoal(), setGoalStatus(), updateGoal(), createIdea(), deleteIdea(), getIdea(), promoteIdea() (+7 more)
+Cohesion: 0.13
+Nodes (18): createGoal(), deleteGoal(), setGoalStatus(), updateGoal(), createIdea(), deleteIdea(), getIdea(), listIdeas() (+10 more)
 
 ### Community 31 - "tauri.conf.json"
 Cohesion: 0.07
@@ -343,20 +338,20 @@ Cohesion: 0.20
 Nodes (19): Phase 2 Web Client Implementation Plan, account.ts getProfile / setUsername / deleteAccount, AccountSettings.svelte and SidebarUser.svelte, Client AppError / ErrorKind (adds unauthenticated), AuthAdmin / createSupabaseAuthAdmin, DELETE /api/account route, deleteAllRows account repo, deleted_users tombstone (0004_deleted_users.sql) (+11 more)
 
 ### Community 33 - "TaskRow.svelte"
-Cohesion: 0.20
-Nodes (17): Goal, GoalSummary, Subgoal, dueThisMonth, dashboardStats(), dayKey(), itemsByDueDay(), monthCells() (+9 more)
+Cohesion: 0.21
+Nodes (14): Subgoal, dueThisMonth, dashboardStats(), dayKey(), itemsByDueDay(), monthCells(), onTimeByDay(), OnTimeDay (+6 more)
 
 ### Community 34 - "Bug Log & App Shell"
 Cohesion: 0.13
 Nodes (17): SvelteKit App HTML Shell (app.html), Bug Log, Goal Status Change Feedback (archive confirm, completion celebration), Orphaned Tasks on Goal Delete (fixed: prompt user), Subgoal Delete Confirmation, Mushpoint (root README), Data Model (goals, subgoals, tasks, ideas, vision_items, deleted_users...), Retired Desktop App (Tauri + SQLite, tag desktop-sqlite-final) (+9 more)
 
 ### Community 35 - "TaskRow.svelte"
-Cohesion: 0.08
-Nodes (19): overdue, Props, shown, task, { tasks, onMutated, onError, class: className = '' }, done, pendingDone, Props (+11 more)
+Cohesion: 0.09
+Nodes (25): submit(), toggle(), done, pendingDone, Props, serverDone, { task, onMutated, onError, onDone, disabled = false }, toggle() (+17 more)
 
 ### Community 36 - "GoalStatusControl.svelte"
-Cohesion: 0.09
-Nodes (25): toggle(), toggle(), apply(), celebrating, confirmArchive(), confirmingArchive, current, done (+17 more)
+Cohesion: 0.16
+Nodes (12): apply(), celebrating, confirmArchive(), confirmingArchive, current, done, { goalId, title, status, progress, onEdit, onDelete, onMutated, onError }, items (+4 more)
 
 ### Community 37 - "db/repo/task.ts"
 Cohesion: 0.22
@@ -379,36 +374,36 @@ Nodes (10): error, form, isValidUrl(), {
 	}, Props, shake, submit(), submitting (+2 more)
 
 ### Community 40 - "DashboardGoalsPanel.svelte"
-Cohesion: 0.10
-Nodes (18): colorOf, columns, { goals, categories, class: className = '' }, Props, shown, color, { idea, category, onEdit, onDelete, onPlant }, Props (+10 more)
+Cohesion: 0.08
+Nodes (24): Category, colorOf, columns, { goals, categories, class: className = '' }, Props, shown, color, { goal, category, onEdit, onDelete } (+16 more)
 
 ### Community 41 - "CI Steps"
 Cohesion: 0.15
 Nodes (20): steps, steps, steps, lighthouse, name, runs-on, steps, steps (+12 more)
 
 ### Community 42 - "Screens"
-Cohesion: 0.06
-Nodes (24): error, form, { open, idea = null, categories, onClose, onSaved }, Props, shake, submitting, titleMissing, actionError (+16 more)
+Cohesion: 0.09
+Nodes (15): actionError, addIdea(), busy, categories, clearFilters(), { data }, deletingIdea, drawerOpen (+7 more)
 
 ### Community 43 - "TaskListView.svelte"
-Cohesion: 0.10
-Nodes (15): options, Props, { tasks, status = $bindable(), query = $bindable() }, columns, fullLine(), goalOf(), goalTitle, Props (+7 more)
+Cohesion: 0.09
+Nodes (23): TaskStatus, options, Props, { tasks, status = $bindable(), query = $bindable() }, columns, fullLine(), goalOf(), goalTitle (+15 more)
 
 ### Community 44 - "dependencies"
-Cohesion: 0.25
-Nodes (8): pino, zod, dependencies, express@^5.3.0, jose@^6.2.15, pg@^8.23.1, pino@^10.4.0, zod@^4.6.7
+Cohesion: 0.17
+Nodes (12): express-rate-limit, multer, pino, zod, dependencies, express@^5.3.0, express-rate-limit@^8.7.4, jose@^6.2.15 (+4 more)
 
 ### Community 45 - "createExternalModules"
 Cohesion: 0.08
 Nodes (22): Adding CD later, Branch flow, CI/CD pipeline, `ci.yml`: does it build and work, Dependabot, Secrets, `security.yml`: is it safe to ship, What deploys (+14 more)
 
 ### Community 46 - "Auth Init & Profile"
-Cohesion: 0.17
-Nodes (18): deleteAccount(), getProfile(), Profile, isPublicRoute(), PUBLIC_ROUTES, safeNext(), createAuthClient(), getAccessToken() (+10 more)
+Cohesion: 0.22
+Nodes (16): deleteAccount(), getProfile(), Profile, getAccessToken(), signOut(), removeAccount(), leave(), finishDeletion() (+8 more)
 
-### Community 47 - "TaskSummary"
-Cohesion: 0.21
-Nodes (13): TaskStatus, TaskSummary, shownColumn(), shownColumn(), GoalStats, goalStats(), taskColumn(), displayColumn() (+5 more)
+### Community 47 - "kanban.ts"
+Cohesion: 0.11
+Nodes (24): SubgoalDetail, TaskSummary, draw(), handlers, subgoal(), dueTone(), subgoalMark(), taskCount() (+16 more)
 
 ### Community 49 - "Runtime Config"
 Cohesion: 0.19
@@ -422,25 +417,30 @@ Nodes (13): compilerOptions, allowJs, checkJs, esModuleInterop, forceConsistentC
 Cohesion: 0.18
 Nodes (12): Hosted Mushpoint Roadmap Plan (phases 1-3), bootstrapUser default categories and settings, Ingress single origin (/ web, /api API, limit-rps), Kubernetes Manifests, kind Cluster and Runbook (Task 16), Migration Kubernetes Job using API image, Roadmap Review Focus (isolation, auth, bootstrap, tz, images), withUser per-request transaction scope, Server Dockerfile (node:24-slim multi-stage) (+4 more)
 
-### Community 52 - "signOut"
-Cohesion: 0.13
-Nodes (14): auth, signOut(), failedUrl, initial, { name, url, class: sizing = 'size-8 text-sm' }, Props, showImage, busy (+6 more)
+### Community 52 - "MobileMenuSheet.svelte"
+Cohesion: 0.07
+Nodes (23): CallbackResult, failedUrl, initial, { name, url, class: sizing = 'size-8 text-sm' }, Props, showImage, leave(), leaving (+15 more)
 
 ### Community 53 - "Auth Flow Docs"
 Cohesion: 0.20
 Nodes (10): PKCE Email Callback (/auth/callback), Root Layout Route Guard (+layout.ts), How Sign-In and Data Access Work (auth.md), completeCallback(), finishDeletion(), getAccessToken(), onUnauthenticated() 401 Callback, request() in app/src/lib/api/http.ts (+2 more)
 
 ### Community 54 - "SubgoalCard.svelte"
-Cohesion: 0.13
-Nodes (14): GoalDetail, SubgoalDetail, chart, { goal }, Props, compareDates(), dayNumber(), earliest() (+6 more)
+Cohesion: 0.16
+Nodes (12): chart, { goal }, Props, compareDates(), dayNumber(), earliest(), GanttChart, ganttChart() (+4 more)
 
 ### Community 55 - "UI redesign: flat surface, dense rows"
 Cohesion: 0.13
 Nodes (14): 1. Tokens (kit `css/theme.css`), 2. Primitives (kit `svelte/` + `utils/ui.ts`), 3. Shell (`app/src/routes/+layout.svelte` and `components/shell`), 4. Screens (one PR each, in this order), 5. Reference-to-Mushpoint mapping, Approaches considered, Calls I made (flag any you disagree with), Constraints (+6 more)
 
 ### Community 56 - "tasks/+page.svelte"
-Cohesion: 0.09
-Nodes (19): actionError, boardDue, boardGoal, boardQuery, busy, completions, { data }, deletingTask (+11 more)
+Cohesion: 0.07
+Nodes (25): DUE_OPTIONS, filtering, goalOptions, {
+		goals = [],
+		query = $bindable(),
+		due = $bindable(),
+		goalFilter = $bindable()
+	}, Props, DueFilter, actionError, boardDue (+17 more)
 
 ### Community 57 - "goals/+page.svelte"
 Cohesion: 0.08
@@ -455,16 +455,16 @@ Cohesion: 0.15
 Nodes (12): environment, healthcheck, image, ports, POSTGRES_PASSWORD, interval, retries, test (+4 more)
 
 ### Community 60 - "devDependencies"
-Cohesion: 0.17
-Nodes (12): devDependencies, prettier@^3.8.1, prettier-plugin-svelte@^3.5.1, svelte@^5.55.2, @sveltejs/vite-plugin-svelte@^7.0.0, tailwindcss@^4.2.2, vitest@^4.1.12, vitest (+4 more)
+Cohesion: 0.14
+Nodes (14): devDependencies, prettier-plugin-tailwindcss@^0.7.2, svelte@^5.55.2, svelte-check@^4.4.6, @sveltejs/adapter-auto@^7.0.1, @sveltejs/vite-plugin-svelte@^7.0.0, tailwindcss@^4.2.2, vitest@^4.1.12 (+6 more)
 
 ### Community 61 - "App Scripts"
 Cohesion: 0.17
 Nodes (12): scripts, build, check, check:watch, dev, format, lint, prepare (+4 more)
 
-### Community 62 - "subgoal.ts"
-Cohesion: 0.16
-Nodes (20): ensureExists(), create(), detailForGoal(), get(), listAll(), listForGoal(), map(), progressesForGoal() (+12 more)
+### Community 62 - "dueLabel"
+Cohesion: 0.13
+Nodes (15): dueLabel(), Global Constraints, Goal Detail Plant Sidebar Implementation Plan, Accessibility, Approaches, Builder's calls, Compact strip (phones, and Kanban/Timeline at every width), Design (+7 more)
 
 ### Community 63 - "Phase 2 Design Spec"
 Cohesion: 0.18
@@ -472,11 +472,11 @@ Nodes (8): optimistic() helper with per-key sequencing, Two-user Playwright E2E 
 
 ### Community 64 - "Icon.svelte"
 Cohesion: 0.07
-Nodes (26): { items, isCurrent }, Props, { name, avatarUrl, menuOpen, onMenu, menuButton = $bindable() }, Props, NavItem, { open, items, isCurrent, onToggle, username, avatarUrl }, Props, row (+18 more)
+Nodes (25): { items, isCurrent }, Props, { name, avatarUrl, menuOpen, onMenu, menuButton = $bindable() }, Props, NavItem, { open, items, isCurrent, onToggle, username, avatarUrl }, Props, row (+17 more)
 
 ### Community 65 - "dependencies"
-Cohesion: 0.20
-Nodes (10): dependencies, mushpoint-design@git+https://github.com/Vu1nea/Mushpoi..., @supabase/auth-js@^2.119.0, vite@^8.3.8, name, private, type, version (+2 more)
+Cohesion: 0.17
+Nodes (12): dependencies, mushpoint-design@git+https://github.com/Vu1nea/Mushpoi..., @supabase/auth-js@^2.119.0, @axe-core/playwright@^4.14.0, vite@^8.3.8, name, private, type (+4 more)
 
 ### Community 66 - "CI Concurrency"
 Cohesion: 0.18
@@ -486,9 +486,9 @@ Nodes (10): concurrency, cancel-in-progress, group, name, on, pull_request, push
 Cohesion: 0.18
 Nodes (10): compilerOptions, esModuleInterop, module, moduleResolution, noEmit, skipLibCheck, strict, target (+2 more)
 
-### Community 68 - "mushpoint-design"
-Cohesion: 0.05
-Nodes (47): { children }, color, { goal, category, onEdit, onDelete }, Props, { message, hint, onClear }, Props, DUE_OPTIONS, filtering (+39 more)
+### Community 68 - "login/+page.svelte"
+Cohesion: 0.14
+Nodes (15): isPublicRoute(), PUBLIC_ROUTES, safeNext(), EMAIL_NOT_CONFIRMED, signIn(), bare, busy, deleted (+7 more)
 
 ### Community 69 - "Server Design Docs"
 Cohesion: 0.29
@@ -498,13 +498,13 @@ Nodes (6): createVerifier() JWT Verifier (jose, ES256/RS256), Additive Migration
 Cohesion: 0.18
 Nodes (10): dependency-type, dev-dependencies, interval, updates, directory, groups, package-ecosystem, schedule (+2 more)
 
-### Community 71 - "helpers.ts"
-Cohesion: 0.21
-Nodes (17): Task 1: Ideas carry a category (server), CategoryRow, create(), duplicateNameAsValidation(), get(), list(), map(), remove() (+9 more)
+### Community 71 - ".execute"
+Cohesion: 0.11
+Nodes (45): Task 1: Ideas carry a category (server), CategoryRow, create(), duplicateNameAsValidation(), get(), list(), map(), remove() (+37 more)
 
-### Community 72 - "MobileQuickAdd.svelte"
-Cohesion: 0.10
-Nodes (16): kind, KINDS, { onAdded, onError, class: className = '', stacked = false }, Props, QuickAddKind, submit(), submitting, title (+8 more)
+### Community 72 - "IdeaDrawer.svelte"
+Cohesion: 0.09
+Nodes (16): kind, KINDS, { onAdded, onError, class: className = '', stacked = false }, Props, QuickAddKind, submitting, title, error (+8 more)
 
 ### Community 73 - "Mushpoint"
 Cohesion: 0.40
@@ -516,7 +516,7 @@ Nodes (7): defaults, env, name, runs-on, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, app, 
 
 ### Community 75 - "AppError"
 Cohesion: 0.11
-Nodes (14): AppError, set(), nowIso(), ProfileRow, setAvatar(), setUsername(), StoredProfile, get() (+6 more)
+Nodes (17): AppError, MAX_TEXT, optionalUrl(), parseDateOrThrow(), parseTimezone(), RFC-3339, ProfileRow, setAvatar() (+9 more)
 
 ### Community 76 - "RLS as Isolation Boundary"
 Cohesion: 0.18
@@ -554,29 +554,29 @@ Nodes (4): 1. Own API in front of Postgres, rather than Supabase alone, 2. Supab
 Cohesion: 0.40
 Nodes (3): @sveltejs/adapter-static@^3.0.11, config, @sveltejs/adapter-static
 
-### Community 87 - "repo/account.ts"
-Cohesion: 0.29
-Nodes (4): deleteAllRows(), exportAllRows(), KEPT, USER_TABLES
+### Community 87 - "svelte"
+Cohesion: 0.07
+Nodes (19): { children }, error, form, Props, { subgoal, onClose, onSaved }, submitting, titleMissing, Props (+11 more)
 
 ### Community 88 - "DashboardTasksToday.svelte"
-Cohesion: 0.11
-Nodes (16): columns, empty, Filter, filter, finished, goalTitle, isDone(), open (+8 more)
+Cohesion: 0.14
+Nodes (15): columns, empty, Filter, filter, finished, goalTitle, isDone(), open (+7 more)
 
 ### Community 89 - "CI E2E Secrets"
 Cohesion: 0.40
 Nodes (5): E2E_PASSWORD, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY, SUPABASE_URL, env
 
 ### Community 90 - "vision-board/+page.svelte"
-Cohesion: 0.11
-Nodes (13): Props, { title, subtitle, flush = false, actions }, actionError, busy, { data }, deletingItem, drawerOpen, editingItem (+5 more)
+Cohesion: 0.07
+Nodes (17): { message, hint, onClear }, Props, { color = '#c9b48c' }, Props, notFound, title, actionError, busy (+9 more)
 
 ### Community 91 - "Web-only Cutover"
 Cohesion: 0.50
 Nodes (3): MUSHPOINT_TARGET=web Build Target, Web-only cutover (delete Tauri/SQLite), SQLite to Postgres Port of Repos
 
 ### Community 92 - "vitest@^4.1.3"
-Cohesion: 0.14
-Nodes (24): AuthState, CallbackResult, callbackUrl(), changeEmail(), changePassword(), check(), completeCallback(), EMAIL_NOT_CONFIRMED (+16 more)
+Cohesion: 0.12
+Nodes (30): AuthState, callbackUrl(), changeEmail(), changePassword(), check(), completeCallback(), createAuthClient(), initAuth() (+22 more)
 
 ### Community 93 - "GoalPlant.svelte"
 Cohesion: 0.14
@@ -587,8 +587,8 @@ Cohesion: 0.10
 Nodes (18): Changes, Children, How long we keep it, Mushpoint privacy policy, Storage on your device, What we hold, Who else handles your data, Why we hold it (lawful basis) (+10 more)
 
 ### Community 95 - "main.rs"
-Cohesion: 0.09
-Nodes (26): buildOpenApi(), error(), json(), Method, Op, operation(), OPERATIONS, out (+18 more)
+Cohesion: 0.13
+Nodes (18): buildPostman(), CAPTURED, Folder, FOLDERS, goalBody, item(), Method, OPEN (+10 more)
 
 ### Community 96 - "mockup-next-steps.md"
 Cohesion: 0.29
@@ -602,17 +602,17 @@ Nodes (17): nginx.ingress.kubernetes.io/limit-burst-multiplier, nginx.ingress.ku
 Cohesion: 0.29
 Nodes (4): @sveltejs/kit@^2.70.4, @tailwindcss/vite@^4.2.2, @sveltejs/kit, @tailwindcss/vite
 
-### Community 103 - "listCategories"
-Cohesion: 0.26
-Nodes (9): listCategories(), listIdeas(), listIdeaTags(), getSettings(), setActiveTheme(), Settings, load(), load() (+1 more)
+### Community 103 - "api/index.ts"
+Cohesion: 0.08
+Nodes (12): DayCell, GOAL_STATUS_LABELS, GoalSummary, StreakCard, TIMEFRAME_LABELS, VisionItem, VisionItemView, card (+4 more)
 
 ### Community 104 - "DashboardOnTime.svelte"
-Cohesion: 0.12
-Nodes (14): average, days, hovered, measured, PAD, picked, plotW, points (+6 more)
+Cohesion: 0.11
+Nodes (16): average, days, hovered, measured, PAD, picked, plotW, points (+8 more)
 
 ### Community 105 - "By chapter"
-Cohesion: 0.13
-Nodes (15): By chapter, Gaps to act on, Not applicable at Level 1, OWASP ASVS 4.0.3 Level 1 walk, V10 Malicious code, V11 Business logic, V12 Files and resources, V13 API (+7 more)
+Cohesion: 0.12
+Nodes (16): By chapter, Gaps to act on, Not applicable at Level 1, OWASP ASVS 4.0.3 Level 1 walk, V10 Malicious code, V11 Business logic, V12 Files and resources, V13 API (+8 more)
 
 ### Community 106 - "api-service.yaml"
 Cohesion: 0.15
@@ -687,36 +687,40 @@ Cohesion: 0.14
 Nodes (13): KINDS, byDay, cells, monthLabel, now, offset, Props, shown (+5 more)
 
 ### Community 124 - "main.ts"
-Cohesion: 0.09
-Nodes (19): createSupabaseAuthAdmin(), Config, loadConfig(), REQUIRED, base, pool, createSupabaseImageStore(), createLogger() (+11 more)
+Cohesion: 0.10
+Nodes (18): Config, loadConfig(), REQUIRED, base, createLogger(), requestLogger(), authAdmin, config (+10 more)
+
+### Community 126 - "app_src_lib_components_ui_index_field"
+Cohesion: 0.12
+Nodes (11): input, { label, inputLabel, placeholder, onAdd, extra, open = $bindable(false) }, link, Props, base, title, busy, email (+3 more)
 
 ### Community 127 - "Design"
 Cohesion: 0.12
-Nodes (15): Accessibility, Approaches, Builder's calls, Card, top to bottom, Design, Empty states, Ideas as seed packets, Ideas have a category (+7 more)
+Nodes (16): Accessibility, Approaches, Builder's calls, Card, top to bottom, Design, Empty states, Ideas as seed packets, Ideas have a category (+8 more)
 
 ### Community 128 - "routes/+page.svelte"
 Cohesion: 0.15
 Nodes (11): items, Props, { stats, class: className = '' }, buildUpcomingFeed(), DashboardStats, actionError, { data }, dated (+3 more)
 
 ### Community 129 - "dueLabel"
-Cohesion: 0.14
-Nodes (13): dueLabel(), Accessibility, Approaches, Builder's calls, Card, top to bottom, Design, Edge cases, Goal cards with growing plants (+5 more)
+Cohesion: 0.15
+Nodes (12): Accessibility, Approaches, Builder's calls, Card, top to bottom, Design, Edge cases, Goal cards with growing plants, Intent (+4 more)
 
 ### Community 130 - "GoalsEmptyState.svelte"
-Cohesion: 0.25
-Nodes (7): canCreate, { filter, narrowed, onCreate, onClear }, Props, GoalFilter, load(), readFilter(), FILTERS
+Cohesion: 0.16
+Nodes (12): listCategories(), getSettings(), setActiveTheme(), Settings, canCreate, { filter, narrowed, onCreate, onClear }, Props, GoalFilter (+4 more)
 
 ### Community 132 - "Paper airplane for empty task views"
 Cohesion: 0.20
 Nodes (9): Approaches, Builder's calls, Design, Drawing, Intent, Motion, Paper airplane for empty task views, Scope (+1 more)
 
-### Community 133 - "visionItem.ts"
-Cohesion: 0.31
-Nodes (9): create(), get(), list(), map(), remove(), reorder(), requireContent(), update() (+1 more)
+### Community 133 - "VisionItemDrawer.svelte"
+Cohesion: 0.13
+Nodes (10): contentMissing, error, fileInput, form, { open, item = null, onClose, onSaved }, picking, previewUrl, Props (+2 more)
 
-### Community 134 - "statusTone.ts"
-Cohesion: 0.25
-Nodes (7): GOAL_STATUSES, GoalStatus, TASK_STATUSES, TONES, statusTone(), TONES, Task 9: Tasks screen
+### Community 134 - "GoalSidebar.svelte"
+Cohesion: 0.13
+Nodes (12): descriptionOpen, dueInline, longDescription, longMotivation, motivationOpen, overdue, Props, Props (+4 more)
 
 ### Community 135 - "Paper airplane empty state Implementation Plan"
 Cohesion: 0.29
@@ -738,25 +742,53 @@ Nodes (4): colorOf(), HABIT_COLORS, HabitColor, habitColor()
 Cohesion: 0.40
 Nodes (4): Campfire empty state Implementation Plan, Global Constraints, Review Focus, Task 1: Campfire and both places
 
+### Community 142 - "routes/visionItems.ts"
+Cohesion: 0.22
+Nodes (9): V4 Access control, Ctx, isOwnImagePath(), goalsRouter(), ownInput(), visionItemsRouter(), visionItemInput, VisionItem (+1 more)
+
+### Community 143 - "CaptureIdea.svelte"
+Cohesion: 0.15
+Nodes (9): adding, { categories, onAdd }, categoryId, filled, note, open, Props, tags (+1 more)
+
+### Community 144 - "openapi.spec.ts"
+Cohesion: 0.23
+Nodes (10): buildOpenApi(), error(), json(), Method, Op, operation(), OPERATIONS, pool (+2 more)
+
+### Community 146 - "welcome/+page.svelte"
+Cohesion: 0.25
+Nodes (8): setUsername(), USERNAME_PATTERN, busy, error, leaving, saving, submit(), username
+
+### Community 147 - "DashboardOverdue.svelte"
+Cohesion: 0.22
+Nodes (5): overdue, Props, shown, task, { tasks, onMutated, onError, class: className = '' }
+
+### Community 149 - "StreakRow.svelte"
+Cohesion: 0.33
+Nodes (3): cadence, { card, busy = false, dot, onToggle }, Props
+
+### Community 150 - "crumbs.ts"
+Cohesion: 0.50
+Nodes (3): Crumb, crumbsFor(), SECTIONS
+
 ## Knowledge Gaps
 - **44 isolated node(s):** `RFC-3339`, `./.svelte-kit/tsconfig.json`, `RFC-3339`, `robots.txt (allow all crawling)`, `Wrench Icon SVG` (+39 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1310 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1355 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `By chapter` connect `By chapter` to `app/package.json`, `format.ts`?**
-  _High betweenness centrality (0.136) - this node is a cross-community bridge._
+- **Why does `By chapter` connect `By chapter` to `routes/visionItems.ts`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `request()` (e.g. with `index.spec.ts` and `lib/images.spec.ts`) actually correct?**
   _`request()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-3339`, `./.svelte-kit/tsconfig.json`, `RFC-3339` to the rest of the system?**
   _44 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `export.spec.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06729264475743349 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06521739130434782 - nodes in this community are weakly interconnected._
 - **Why does `OWASP ASVS 4.0.3 Level 1 walk` connect `By chapter` to `Auth Flow Docs`?**
-  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+  _High betweenness centrality (0.108) - this node is a cross-community bridge._
 - **Should `SQL Driver & Test DB` be split into smaller, more focused modules?**
-  _Cohesion score 0.10666666666666667 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08085317460317461 - nodes in this community are weakly interconnected._
 - **Why does `How Sign-In and Data Access Work (auth.md)` connect `Auth Flow Docs` to `Bug Log & App Shell`, `Server Design Docs`, `Project Docs & TODO`, `RLS as Isolation Boundary`, `Web Client README`?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._

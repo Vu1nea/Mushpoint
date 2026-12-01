@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	import { browser } from '$app/environment';
 	import { goto, invalidateAll } from '$app/navigation';
 	import {
@@ -17,23 +19,21 @@
 	import DatePicker from 'mushpoint-design/svelte/DatePicker.svelte';
 	import GanttChart from '$lib/components/tasks/GanttChart.svelte';
 	import GoalDrawer from '$lib/components/goals/GoalDrawer.svelte';
-	import GoalNote from '$lib/components/goals/GoalNote.svelte';
+	import GoalSidebar from '$lib/components/goals/GoalSidebar.svelte';
 	import GoalStatusControl from '$lib/components/goals/GoalStatusControl.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import KanbanBoard from '$lib/components/tasks/KanbanBoard.svelte';
 	import PageHeader from '$lib/components/shell/PageHeader.svelte';
-	import ProgressBar from 'mushpoint-design/svelte/ProgressBar.svelte';
 	import Select from 'mushpoint-design/svelte/Select.svelte';
+	import InlineAdd from '$lib/components/goals/InlineAdd.svelte';
 	import SubgoalRow from '$lib/components/goals/SubgoalRow.svelte';
 	import SubgoalDrawer from '$lib/components/goals/SubgoalDrawer.svelte';
 	import TaskDrawer from '$lib/components/tasks/TaskDrawer.svelte';
-	import TaskRow from '$lib/components/tasks/TaskRow.svelte';
 	import { tabId, tabPanelId } from '$lib/components/ui/tabIds';
 	import Tabs from '$lib/components/ui/Tabs.svelte';
-	import { button, field } from '$lib/components/ui';
-	import { dueLabel, safeHref } from '$lib/format';
+	import { button } from '$lib/components/ui';
+	import { safeHref } from '$lib/format';
 	import { goalStats } from '$lib/goalStats';
-	import { categoryColor } from '$lib/theme/category';
 
 	type GoalView = 'list' | 'kanban' | 'timeline';
 	const GOAL_VIEWS: { value: GoalView; label: string }[] = [
@@ -55,12 +55,12 @@
 	let deletingTask = $state<TaskSummary | null>(null);
 	let drawerOpen = $state(false);
 
-	let newSubgoalTitle = $state('');
 	let newSubgoalDue = $state('');
-	let newTaskTitle = $state('');
 	let newTaskRecurrence = $state('');
+	/** Keeps the goal-level add open after its first task creates the "Other tasks" row. */
+	let addingTask = $state(false);
+	let addLinks = $state<HTMLDivElement>();
 
-	const accent = $derived(categoryColor(data.goal?.category?.colorToken));
 	const boardTasks = $derived(
 		data.goal ? [...data.goal.directTasks, ...data.goal.subgoals.flatMap((s) => s.tasks)] : []
 	);
@@ -94,24 +94,18 @@
 		}
 	}
 
-	async function addSubgoal(event: SubmitEvent) {
-		event.preventDefault();
-		const title = newSubgoalTitle.trim();
-		if (!data.goal || !title) return;
+	async function addSubgoal(title: string) {
+		if (!data.goal) return;
 
 		const dueDate = newSubgoalDue || null;
-		newSubgoalTitle = '';
 		newSubgoalDue = '';
 		await run(() => createSubgoal({ goalId: data.goal!.id, title, dueDate }));
 	}
 
-	async function addDirectTask(event: SubmitEvent) {
-		event.preventDefault();
-		const title = newTaskTitle.trim();
-		if (!data.goal || !title) return;
+	async function addDirectTask(title: string) {
+		if (!data.goal) return;
 
 		const recurrence = (newTaskRecurrence || null) as Recurrence | null;
-		newTaskTitle = '';
 		newTaskRecurrence = '';
 		await run(() =>
 			createTask({
@@ -122,6 +116,14 @@
 				recurrence
 			})
 		);
+	}
+
+	async function setAddingTask(open: boolean) {
+		addingTask = open;
+		if (open || !data.goal?.directTasks.length) return;
+		// This link is gone once "Other tasks" exists, so focus moves to the one still here.
+		await tick();
+		addLinks?.querySelector('button')?.focus();
 	}
 
 	async function removeGoal() {
@@ -171,20 +173,32 @@
 	<div class="page-gutter pt-5 md:pt-7"><ErrorBanner error={data.error} /></div>
 {:else if data.goal}
 	{@const goal = data.goal}
+	{@const sidebar = {
+		stats,
+		progress: goal.progress,
+		dueDate: goal.dueDate,
+		motivation: goal.motivationText,
+		description: goal.description,
+		onEdit: () => (editing = true)
+	}}
 
-	<div>
-		<!-- Not dimmed: the status control's dialogs are fixed-position, and a filter
-		     on an ancestor would trap them. The summary and note below dim instead. -->
-		<div>
-			<div class="page-gutter pt-5 md:pt-7">
-				<a
-					href="/goals"
-					class="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-content"
-				>
-					<Icon name="chevron-right" size={13} weight={2.4} class="rotate-180" /> Back to Goals
-				</a>
-			</div>
+	<div class="page-gutter pt-5 md:pt-7">
+		<a
+			href="/goals"
+			class="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-content"
+		>
+			<Icon name="chevron-right" size={13} weight={2.4} class="rotate-180" /> Goals
+		</a>
+	</div>
 
+	<!-- Never dimmed as a whole: the status control's dialogs and the task views' popups
+	     are fixed-position, and a filter on an ancestor would trap them. -->
+	<div
+		class={view === 'list'
+			? 'lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4'
+			: ''}
+	>
+		<div class="min-w-0 lg:col-start-2 lg:row-start-1">
 			<PageHeader
 				title={goal.title}
 				subtitle={goal.fromIdea ? 'Promoted from an idea' : undefined}
@@ -213,71 +227,16 @@
 					/>
 				{/snippet}
 			</PageHeader>
-		</div>
 
-		{#if actionError}
-			<div class="page-gutter pb-4">
-				<ErrorBanner error={actionError} onDismiss={() => (actionError = null)} />
-			</div>
-		{/if}
-
-		<div class="mb-6 border-b border-subtle pb-6 {dim}" role="group" aria-label="Summary">
-			<div class="page-gutter">
-				<div class="flex items-end gap-6">
-					<dl class="flex shrink-0 flex-col gap-0.5">
-						<dt class="text-xs text-muted">Progress</dt>
-						<dd class="m-0 font-display text-4xl leading-none font-bold tabular-nums">
-							{stats.progressPct}%
-						</dd>
-					</dl>
-					<div class="min-w-0 flex-1 pb-1.5">
-						<ProgressBar
-							value={goal.progress}
-							label="{goal.title} progress"
-							showValue={false}
-							height={8}
-							color={accent}
-						/>
-					</div>
+			{#if actionError}
+				<div class="page-gutter pb-4">
+					<ErrorBanner error={actionError} onDismiss={() => (actionError = null)} />
 				</div>
-				<dl class="mt-4 flex flex-wrap gap-x-10 gap-y-3">
-					<div class="flex flex-col gap-0.5">
-						<dt class="text-xs text-muted">Subgoals done</dt>
-						<dd class="m-0 text-md font-semibold tabular-nums">
-							{stats.subgoalsDone}/{stats.subgoalsTotal}
-						</dd>
-					</div>
-					<div class="flex flex-col gap-0.5">
-						<dt class="text-xs text-muted">Tasks done</dt>
-						<dd class="m-0 text-md font-semibold tabular-nums">
-							{stats.tasksDone}/{stats.tasksTotal}
-						</dd>
-					</div>
-					<div class="flex flex-col gap-0.5">
-						<dt class="text-xs text-muted">Due</dt>
-						<dd class="m-0 text-md font-semibold">
-							{goal.dueDate ? dueLabel(goal.dueDate) : 'None'}
-						</dd>
-					</div>
-				</dl>
-			</div>
-		</div>
-
-		<div
-			class="page-gutter pb-8 {view === 'list'
-				? 'flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start lg:gap-14'
-				: ''}"
-		>
-			{#if view === 'list'}
-				<GoalNote
-					class="{dim} lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1"
-					motivation={goal.motivationText}
-					description={goal.description}
-					onEdit={() => (editing = true)}
-				/>
 			{/if}
 
-			<div class="min-w-0 lg:col-start-1 lg:row-start-1">
+			<div class="page-gutter pb-8">
+				<GoalSidebar {...sidebar} compact class="mb-5 {dim} {view === 'list' ? 'lg:hidden' : ''}" />
+
 				<Tabs
 					id="goal-view"
 					label="Goal view"
@@ -293,86 +252,62 @@
 					aria-labelledby={tabId('goal-view', view)}
 				>
 					{#if view === 'list'}
-						<section aria-label="Subgoals">
-							<h2 class="flex items-baseline gap-2 text-sm font-semibold">
-								Subgoals
-								<span class="text-xs font-semibold text-faint tabular-nums">
-									{goal.subgoals.length}
-								</span>
-							</h2>
-
-							{#if goal.subgoals.length === 0}
-								<p class="pt-2 text-sm text-muted">
-									Milestones toward the goal — each can hold its own tasks and due date.
-								</p>
-							{:else}
-								<ul class="mt-2 divide-y divide-subtle" aria-label="Subgoals">
-									{#each goal.subgoals as subgoal (subgoal.id)}
+						{#if goal.subgoals.length > 0 || goal.directTasks.length > 0}
+							<ul class="divide-y divide-subtle" aria-label="Subgoals">
+								{#each goal.subgoals as subgoal (subgoal.id)}
+									<SubgoalRow
+										{subgoal}
+										onMutated={invalidateAll}
+										onError={(error) => (actionError = error)}
+										onEdit={() => (editingSubgoal = subgoal)}
+									/>
+								{/each}
+								{#if goal.directTasks.length > 0}
+									<!-- Keyed so it starts open again for each goal. -->
+									{#key goal.id}
 										<SubgoalRow
-											{subgoal}
-											onMutated={invalidateAll}
-											onError={(error) => (actionError = error)}
-											onEdit={() => (editingSubgoal = subgoal)}
-										/>
-									{/each}
-								</ul>
-							{/if}
-
-							<form class="mt-3 flex max-w-xl gap-2" onsubmit={addSubgoal}>
-								<input
-									class="{field.dashed} min-w-0 flex-1"
-									bind:value={newSubgoalTitle}
-									placeholder="+ Add subgoal…"
-									aria-label="New subgoal"
-								/>
-								<DatePicker
-									bind:value={newSubgoalDue}
-									ariaLabel="New subgoal due date"
-									dashed
-									class="w-37.5 shrink-0"
-								/>
-							</form>
-						</section>
-
-						<section class="mt-10" aria-label="Direct tasks">
-							<h2 class="flex items-baseline gap-2 text-sm font-semibold">
-								Direct tasks
-								<span class="text-xs font-semibold text-faint tabular-nums">
-									{goal.directTasks.length}
-								</span>
-							</h2>
-
-							{#if goal.directTasks.length > 0}
-								<ul class="mt-2 mb-3 flex flex-col">
-									{#each goal.directTasks as task (task.id)}
-										<TaskRow
-											{task}
+											other={{ goalId: goal.id, tasks: goal.directTasks }}
+											initiallyOpen
 											onMutated={invalidateAll}
 											onError={(error) => (actionError = error)}
 										/>
-									{/each}
-								</ul>
-							{:else}
-								<p class="pt-2 pb-3 text-sm text-muted">
-									Tasks linked straight to the goal. Each counts as much as a whole subgoal.
-								</p>
-							{/if}
+									{/key}
+								{/if}
+							</ul>
+						{:else}
+							<p class="pb-2 text-sm text-muted">
+								Break the goal into subgoals, or add tasks straight to it.
+							</p>
+						{/if}
 
-							<form class="flex max-w-xl gap-2" onsubmit={addDirectTask}>
-								<input
-									class="{field.dashed} min-w-0 flex-1"
-									bind:value={newTaskTitle}
-									placeholder="+ Add a task…"
-									aria-label="New direct task"
-								/>
-								<Select
-									class="w-37.5 shrink-0"
-									ariaLabel="New direct task repeats"
-									bind:value={newTaskRecurrence}
-									options={RECURRENCE_OPTIONS}
-								/>
-							</form>
-						</section>
+						<div bind:this={addLinks} class="mt-3 flex flex-wrap items-center gap-x-5">
+							<InlineAdd label="+ Add subgoal" inputLabel="New subgoal" onAdd={addSubgoal}>
+								{#snippet extra()}
+									<DatePicker
+										bind:value={newSubgoalDue}
+										ariaLabel="New subgoal due date"
+										class="w-37.5 shrink-0"
+									/>
+								{/snippet}
+							</InlineAdd>
+							{#if goal.directTasks.length === 0 || addingTask}
+								<InlineAdd
+									bind:open={() => addingTask, setAddingTask}
+									label="+ Add task to goal"
+									inputLabel="New direct task"
+									onAdd={addDirectTask}
+								>
+									{#snippet extra()}
+										<Select
+											class="w-37.5 shrink-0"
+											ariaLabel="New direct task repeats"
+											bind:value={newTaskRecurrence}
+											options={RECURRENCE_OPTIONS}
+										/>
+									{/snippet}
+								</InlineAdd>
+							{/if}
+						</div>
 					{:else if view === 'timeline'}
 						<GanttChart {goal} />
 					{:else}
@@ -390,6 +325,14 @@
 				</div>
 			</div>
 		</div>
+
+		{#if view === 'list'}
+			<!-- After the work in DOM order; the grid places it on the left. -->
+			<GoalSidebar
+				{...sidebar}
+				class="hidden pb-6 pl-8 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto {dim}"
+			/>
+		{/if}
 	</div>
 
 	<GoalDrawer
