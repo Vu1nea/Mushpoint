@@ -12,8 +12,8 @@
 	} from '$lib/api';
 	import FormModal from '../ui/FormModal.svelte';
 	import Icon from '../ui/Icon.svelte';
-	import Select from '../ui/Select.svelte';
-	import DatePicker from '../ui/DatePicker.svelte';
+	import Select from 'mushpoint-design/svelte/Select.svelte';
+	import DatePicker from 'mushpoint-design/svelte/DatePicker.svelte';
 	import { field, segment } from '../ui';
 
 	interface Props {
@@ -24,7 +24,7 @@
 		/** Seeds a blank (create) drawer's initial title/description — used by
 		 * the ideas Promote flow. Ignored once `goal` is set, since editing
 		 * always starts from the record itself. */
-		prefill?: { title: string; description: string | null } | null;
+		prefill?: { title: string; description: string | null; categoryId?: number | null } | null;
 		onClose: () => void;
 		/** Replaces `createGoal` for a new goal — the ideas Promote flow creates
 		 * the goal and promotes the idea in one call. */
@@ -77,7 +77,7 @@
 		urlInvalid = false;
 		form = {
 			title: goal?.title ?? prefill?.title ?? '',
-			categoryId: goal?.categoryId ? String(goal.categoryId) : '',
+			categoryId: String((goal ? goal.categoryId : prefill?.categoryId) ?? ''),
 			timeframe: goal?.timeframe ?? 'short',
 			motivationText: goal?.motivationText ?? '',
 			description: goal?.description ?? prefill?.description ?? '',

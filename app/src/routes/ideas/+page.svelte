@@ -1,15 +1,24 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import { createIdea, deleteIdea, promoteIdea, type GoalInput, type Idea } from '$lib/api';
+	import { goto, invalidateAll } from '$app/navigation';
+	import {
+		createIdea,
+		deleteIdea,
+		promoteIdea,
+		type GoalInput,
+		type Idea,
+		type IdeaInput
+	} from '$lib/api';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import ErrorBanner from '$lib/components/ui/ErrorBanner.svelte';
+	import ErrorBanner from 'mushpoint-design/svelte/ErrorBanner.svelte';
+	import CaptureIdea from '$lib/components/ideas/CaptureIdea.svelte';
 	import GoalDrawer from '$lib/components/goals/GoalDrawer.svelte';
-	import Icon from '$lib/components/ui/Icon.svelte';
+	import IdeaCard from '$lib/components/ideas/IdeaCard.svelte';
 	import IdeaDrawer from '$lib/components/ideas/IdeaDrawer.svelte';
-	import Spinner from '$lib/components/ui/Spinner.svelte';
-	import TagInput from '$lib/components/ui/TagInput.svelte';
-	import { button, chip, field } from '$lib/components/ui';
-	import { stagger } from '$lib/motion';
+	import IdeasEmptyState from '$lib/components/ideas/IdeasEmptyState.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
+	import PageHeader from '$lib/components/shell/PageHeader.svelte';
+	import { chip, field } from '$lib/components/ui';
+	import { filterIdeas } from '$lib/ideaList';
 
 	let { data } = $props();
 
@@ -23,7 +32,10 @@
 	let promoteDrawerOpen = $state(false);
 	let promotingIdea = $state<Idea | null>(null);
 
-	let quickAdd = $state({ title: '', note: '', tags: [] as string[] });
+	let query = $state('');
+	/** The tag filter is server-side (`?tag=`), so only the query narrows here. */
+	const rows = $derived(filterIdeas(data.ideas, { query, tag: null }));
+	const categories = $derived(new Map(data.categories.map((category) => [category.id, category])));
 
 	async function run(action: () => Promise<unknown>) {
 		busy = true;
@@ -38,14 +50,26 @@
 		}
 	}
 
-	async function addIdea(event: SubmitEvent) {
-		event.preventDefault();
-		const title = quickAdd.title.trim();
-		if (!title) return;
+	async function addIdea(input: IdeaInput) {
+		actionError = null;
+		try {
+			await createIdea(input);
+			// A search or tag filter could hide the new idea.
+			await clearFilters();
+			return true;
+		} catch (error) {
+			actionError = error;
+			return false;
+		}
+	}
 
-		const input = { title, note: quickAdd.note.trim() || null, tagNames: quickAdd.tags };
-		quickAdd = { title: '', note: '', tags: [] };
-		await run(() => createIdea(input));
+	async function clearFilters() {
+		query = '';
+		if (data.activeTag) {
+			await goto('/ideas', { keepFocus: true, noScroll: true, invalidateAll: true });
+		} else {
+			await invalidateAll();
+		}
 	}
 
 	function edit(idea: Idea) {
@@ -54,6 +78,7 @@
 	}
 
 	async function removeIdea() {
+		if (busy) return;
 		const idea = deletingIdea;
 		if (!idea) return;
 		deletingIdea = null;
@@ -78,124 +103,92 @@
 	}
 </script>
 
-<svelte:head><title>Idea Vault · Mushpoint</title></svelte:head>
+<svelte:head><title>Ideas · Mushpoint</title></svelte:head>
 
-<header class="mb-6">
-	<h1 class="font-display text-2xl font-bold sm:text-3xl">Idea Vault</h1>
-</header>
+<!-- One centered column, so capture, search and packets share their edges on wide screens. -->
+<div class="mx-auto w-full max-w-5xl">
+	<PageHeader title="Ideas" />
 
-{#if data.error}
-	<div class="mb-6"><ErrorBanner error={data.error} /></div>
-{/if}
-{#if actionError}
-	<div class="mb-6"><ErrorBanner error={actionError} onDismiss={() => (actionError = null)} /></div>
-{/if}
+	{#if data.error}
+		<div class="page-gutter pb-4"><ErrorBanner error={data.error} /></div>
+	{/if}
+	{#if actionError}
+		<div class="page-gutter pb-4">
+			<ErrorBanner error={actionError} onDismiss={() => (actionError = null)} />
+		</div>
+	{/if}
 
-<form
-	class="mb-6 flex flex-col gap-3 rounded-card border border-subtle bg-surface p-4 sm:flex-row sm:items-start"
-	onsubmit={addIdea}
->
-	<div class="flex flex-1 flex-col gap-2">
-		<input
-			class="{field.dashed} w-full"
-			bind:value={quickAdd.title}
-			placeholder="Capture an idea…"
-			aria-label="New idea title"
-		/>
-		<input
-			class="{field.dashed} w-full text-sm"
-			bind:value={quickAdd.note}
-			placeholder="Optional note…"
-			aria-label="New idea note"
-		/>
-		<TagInput bind:tags={quickAdd.tags} ariaLabel="Tags for the new idea" placeholder="Add tags…" />
+	<div class="page-gutter pt-3 pb-6">
+		<CaptureIdea categories={data.categories} onAdd={addIdea} />
 	</div>
-	<button type="submit" class={button.primary} disabled={busy} aria-busy={busy}>
-		{#if busy}
-			<Spinner size={15} />
-		{:else}
-			<Icon name="plus" size={15} weight={2.4} />
-		{/if}
-		{busy ? 'Adding…' : 'Add Idea'}
-	</button>
-</form>
 
-{#if data.tags.length > 0}
-	<nav class="mb-6 flex flex-wrap gap-2" aria-label="Filter ideas by tag">
-		<a
-			href="/ideas"
-			aria-current={!data.activeTag ? 'page' : undefined}
-			class={chip(!data.activeTag)}
-		>
-			All
-		</a>
-		{#each data.tags as tag (tag.id)}
-			<a
-				href="/ideas?tag={encodeURIComponent(tag.name)}"
-				aria-current={data.activeTag === tag.name ? 'page' : undefined}
-				class={chip(data.activeTag === tag.name)}
-			>
-				{tag.name}
-			</a>
-		{/each}
-	</nav>
-{/if}
+	<!-- Finding sits apart from capturing: ruled off, with search under the line. -->
+	<div class="mb-4 page-gutter">
+		<div class="flex flex-wrap items-center gap-2 border-b border-subtle pb-3">
+			{#if data.tags.length > 0}
+				<nav class="flex flex-wrap items-center gap-1" aria-label="Filter ideas by tag">
+					<a
+						href="/ideas"
+						aria-current={!data.activeTag ? 'page' : undefined}
+						class={chip(!data.activeTag)}
+					>
+						All
+					</a>
+					{#each data.tags as tag (tag.id)}
+						<a
+							href="/ideas?tag={encodeURIComponent(tag.name)}"
+							aria-current={data.activeTag === tag.name ? 'page' : undefined}
+							class={chip(data.activeTag === tag.name)}
+						>
+							{tag.name}
+						</a>
+					{/each}
+				</nav>
+			{/if}
+		</div>
+		<div class="relative mt-3 w-full sm:ml-auto sm:w-56">
+			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
+				<Icon name="search" size={14} />
+			</span>
+			<input
+				type="search"
+				class="{field.input} pl-9"
+				placeholder="Search ideas"
+				aria-label="Search ideas"
+				bind:value={query}
+			/>
+		</div>
+	</div>
 
-{#if data.ideas.length === 0 && !data.error}
-	<p class="px-5 py-12 text-center text-md text-muted">
-		{data.activeTag
-			? `No ideas tagged “${data.activeTag}” yet.`
-			: 'No ideas yet — capture one above.'}
-	</p>
-{:else}
-	<ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-		{#each data.ideas as idea, index (idea.id)}
-			<li class="mp-enter" style="--mp-delay:{stagger(index)}">
-				<article class="h-full rounded-card border border-subtle bg-surface p-4">
-					<div class="flex items-start gap-3">
-						<div class="min-w-0 flex-1">
-							<p class="truncate text-base font-semibold">{idea.title}</p>
-							{#if idea.note}
-								<p class="mt-1 line-clamp-2 text-sm text-muted">{idea.note}</p>
-							{/if}
-							{#if idea.tags.length > 0}
-								<div class="mt-2 flex flex-wrap gap-1.5">
-									{#each idea.tags as tag (tag.id)}
-										<span
-											class="rounded-full bg-accent/15 px-2.5 py-0.5 text-2xs font-semibold text-accent-ink"
-										>
-											{tag.name}
-										</span>
-									{/each}
-								</div>
-							{/if}
-						</div>
-						<div class="flex shrink-0 gap-1">
-							<button type="button" class={button.icon} onclick={() => edit(idea)}>
-								<Icon name="edit" size={14} label="Edit {idea.title}" />
-							</button>
-							<button type="button" class={button.icon} onclick={() => promote(idea)}>
-								<Icon name="goal" size={14} label="Promote {idea.title} to a goal" />
-							</button>
-							<button
-								type="button"
-								class={button.icon}
-								disabled={busy}
-								onclick={() => (deletingIdea = idea)}
-							>
-								<Icon name="trash" size={14} label="Delete {idea.title}" />
-							</button>
-						</div>
-					</div>
-				</article>
-			</li>
-		{/each}
-	</ul>
-{/if}
+	{#if !data.error}
+		<div class="page-gutter pb-8">
+			{#if rows.length > 0}
+				<ul class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-label="Ideas">
+					{#each rows as idea (idea.id)}
+						<IdeaCard
+							{idea}
+							category={idea.categoryId === null ? undefined : categories.get(idea.categoryId)}
+							onEdit={() => edit(idea)}
+							onDelete={() => (deletingIdea = idea)}
+							onPlant={() => promote(idea)}
+						/>
+					{/each}
+				</ul>
+			{:else if data.ideas.length > 0}
+				<IdeasEmptyState message="No ideas match." onClear={clearFilters} />
+			{:else if data.activeTag}
+				<IdeasEmptyState message="No ideas tagged “{data.activeTag}” yet." />
+			{:else}
+				<IdeasEmptyState message="No ideas yet." hint="Capture one above." />
+			{/if}
+		</div>
+	{/if}
+</div>
 
 <IdeaDrawer
 	open={drawerOpen}
 	idea={editingIdea}
+	categories={data.categories}
 	onClose={() => (drawerOpen = false)}
 	onSaved={invalidateAll}
 />
@@ -203,7 +196,13 @@
 <GoalDrawer
 	open={promoteDrawerOpen}
 	categories={data.categories}
-	prefill={promotingIdea ? { title: promotingIdea.title, description: promotingIdea.note } : null}
+	prefill={promotingIdea
+		? {
+				title: promotingIdea.title,
+				description: promotingIdea.note,
+				categoryId: promotingIdea.categoryId
+			}
+		: null}
 	onClose={closePromoteDrawer}
 	create={createPromotedGoal}
 	onSaved={() => invalidateAll()}

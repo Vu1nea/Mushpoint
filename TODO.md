@@ -346,3 +346,30 @@ whole build (`build/_app/immutable`) is about 1.2 MB, so that run was against
 - [x] Graphify graph (`graphify-out/`, refreshed with `graphify update .`)
 - [ ] Graphify hook setup
 - [x] claude.md (`CLAUDE.md`: layout, commands, rules that are easy to break)
+
+### 15. UI polish
+
+- [x] Dashboard "Done on time": with no tasks due in the period, show only the
+      one-line message instead of an empty chart
+- [x] Dashboard "Done on time": axis labels render larger than the rest of the
+      page text; bring them down to match
+
+### 16. Recurring tasks (after the UI fixes)
+
+- [ ] Delete a recurring task for one day only, as well as the whole series. The
+      schema can't record this yet: days are computed from `recurrence` and
+      `created_at`, and `DELETE` removes the task and its completion history
+  - Add-only migration: `task_skips` (`task_id`, `skipped_on`, unique pair),
+    shaped like `task_completions`, with RLS, policy, grants; add it to
+    `USER_TABLES` so export and account deletion cover it
+  - Skipped days leave streaks (neither break nor extend a run), `expectedToday`
+    and the calendar (`app/src/lib/calendar.ts`)
+  - New API route (follow the new-route rules in `CLAUDE.md`) and a delete
+    dialog asking "this day" or "whole series"
+- [ ] Optional: "delete this and all future days" keeping history; needs an end
+      date on `tasks`, such as `ends_on`
+
+### 17. Manual Review
+
+- [] Review code quality, best practices, etc
+

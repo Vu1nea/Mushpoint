@@ -1,16 +1,18 @@
 import type { SqlDriver } from '../db/driver';
 import { AppError } from '../error';
 import type { Goal, GoalInput, Idea, IdeaInput, Tag } from '../types';
+import * as category from './category';
 import { nowIso, optionalText, requiredText } from './helpers';
 import * as goal from './goal';
 
-const COLUMNS = 'i.id, i.title, i.note, i.promoted_goal_id, i.created_at, i.updated_at';
+const COLUMNS = 'i.id, i.title, i.note, i.promoted_goal_id, i.category_id, i.created_at, i.updated_at';
 
 interface IdeaRow {
 	id: number;
 	title: string;
 	note: string | null;
 	promoted_goal_id: number | null;
+	category_id: number | null;
 	created_at: string;
 	updated_at: string;
 }
@@ -41,6 +43,7 @@ async function map(driver: SqlDriver, row: IdeaRow): Promise<Idea> {
 		title: row.title,
 		note: row.note,
 		promotedGoalId: row.promoted_goal_id,
+		categoryId: row.category_id,
 		tags: await tagsForIdea(driver, row.id),
 		createdAt: row.created_at,
 		updatedAt: row.updated_at
@@ -120,13 +123,20 @@ export async function get(driver: SqlDriver, id: number): Promise<Idea> {
 	return map(driver, row);
 }
 
+/** Foreign keys ignore row-level security, so ownership is checked here:
+ * another user's category reads as missing. */
+async function ensureCategory(driver: SqlDriver, categoryId: number | null | undefined) {
+	if (categoryId !== null && categoryId !== undefined) await category.get(driver, categoryId);
+}
+
 export async function create(driver: SqlDriver, input: IdeaInput): Promise<Idea> {
 	const title = requiredText('idea title', input.title);
+	await ensureCategory(driver, input.categoryId);
 	const timestamp = nowIso();
 
 	const result = await driver.execute(
-		'INSERT INTO ideas (title, note, promoted_goal_id, created_at, updated_at) VALUES (?1, ?2, NULL, ?3, ?3) RETURNING id',
-		[title, optionalText(input.note), timestamp]
+		'INSERT INTO ideas (title, note, category_id, promoted_goal_id, created_at, updated_at) VALUES (?1, ?2, ?3, NULL, ?4, ?4) RETURNING id',
+		[title, optionalText(input.note), input.categoryId ?? null, timestamp]
 	);
 
 	await setTags(driver, result.lastInsertId, input.tagNames);
@@ -142,6 +152,10 @@ export async function update(driver: SqlDriver, id: number, input: IdeaInput): P
 	);
 	if (result.rowsAffected === 0) throw AppError.notFound('idea', id);
 
+	if (input.categoryId !== undefined) {
+		await ensureCategory(driver, input.categoryId);
+		await driver.execute('UPDATE ideas SET category_id = ?1 WHERE id = ?2', [input.categoryId, id]);
+	}
 	await setTags(driver, id, input.tagNames);
 	return get(driver, id);
 }

@@ -68,7 +68,9 @@ export const subgoalUpdate = z.object({
 export const ideaInput = z.object({
   title: text,
   note: nullableText,
-  tagNames: z.array(text).max(100)
+  tagNames: z.array(text).max(100),
+  // Optional, unlike other nullable fields: the quick add and older clients leave it out.
+  categoryId: nullableId.optional()
 }) satisfies z.ZodType<IdeaInput>;
 
 export const visionItemInput = z.object({

@@ -35,7 +35,7 @@ Mushpoint covers accounts, goal planning, habits, an idea inbox and a vision boa
 - **Subgoals**: one level under a goal, comparable to key results in Objectives and Key Results (OKR).
 - **Tasks** (`/tasks`): `todo`, `in_progress` or `done`, optionally linked to a goal or subgoal. The task manager has a Kanban board and a calendar view.
 - **Progress**: Mushpoint calculates progress; you never set it by hand. A goal averages its direct children, where subgoals and directly linked tasks weigh the same. A subgoal averages its tasks. Only `done` tasks count.
-- **Habits and streaks**: a task can recur `daily`, `weekdays` or `weekly`. Completions per day feed a streak counter and heatmap, with a grace period you can set from 0 to 7 days. “Today” is always your local date.
+- **Habits and streaks**: a task can recur `daily`, `weekdays` or `weekly`. Completions per day feed a streak counter and heatmap, with a grace period you can set from 0 to 7 days (off by default). “Today” is always your local date.
 - **Categories**: each new user gets 5 defaults (Work, Gym, School, Side Projects, Social) and can add their own.
 - **Ideas** (`/ideas`): a quick-capture inbox with tags. Promoting an idea creates a new goal in one transaction.
 - **Vision board** (`/vision-board`): image and quote cards in an order you choose. Images (PNG, JPEG, WebP, GIF, up to 5&nbsp;MB) go through the API into a private bucket and come back as signed URLs that expire after 1 hour.
@@ -261,7 +261,7 @@ erDiagram
     SETTINGS {
         uuid user_id PK
         text active_theme "default nocturne"
-        integer streak_grace_days "0 to 7, default 2"
+        integer streak_grace_days "0 to 7, default 0"
         text updated_at
     }
     CATEGORIES {

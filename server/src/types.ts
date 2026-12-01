@@ -117,6 +117,7 @@ export interface Idea {
 	title: string;
 	note: string | null;
 	promotedGoalId: number | null;
+	categoryId: number | null;
 	tags: Tag[];
 	createdAt: string;
 	updatedAt: string;
@@ -126,6 +127,8 @@ export interface IdeaInput {
 	title: string;
 	note: string | null;
 	tagNames: string[];
+	/** Left out: no category on create, unchanged on update. */
+	categoryId?: number | null;
 }
 
 export interface VisionItem {
