@@ -368,3 +368,8 @@ whole build (`build/_app/immutable`) is about 1.2 MB, so that run was against
     dialog asking "this day" or "whole series"
 - [ ] Optional: "delete this and all future days" keeping history; needs an end
       date on `tasks`, such as `ends_on`
+
+### 17. Manual Review
+
+- [] Review code quality, best practices, etc
+
