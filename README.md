@@ -554,20 +554,19 @@ The same image runs migrations: use the command `node dist/db/migrateCli.js` and
 
 The client builds to static files (`app/build/`, with `index.html` as the SPA fallback). It needs only a static file server plus a `/api` route to the API on the same origin.
 
-### Local Kubernetes (phase 3)
+### Kubernetes
 
-> **Manifests written, cluster run pending.** [`deploy/k8s/`](deploy/k8s) holds the manifests and [`docs/k8s-runbook.md`](docs/k8s-runbook.md) the commands to bring them up and operate them. They follow Task 16 of [`docs/superpowers/plans/2026-11-06-hosted-server.md`](docs/superpowers/plans/2026-11-06-hosted-server.md). The first end-to-end kind run is still to be recorded in the runbook.
+> **Manifests written, cluster run pending.** [`deploy/k8s/`](deploy/k8s) holds the manifests and [`docs/k8s-runbook.md`](docs/k8s-runbook.md) the commands to bring them up and operate them. The first end-to-end k3d run is still to be recorded in the runbook.
 
-The planned cluster has these parts:
+The target is a shared cluster (k3s, later possibly DigitalOcean) that hosts several apps:
 
-- A kind cluster runs ingress-nginx, with host port 8080 mapped to the ingress.
+- Kustomize: `deploy/k8s/base/` is the same everywhere; `overlays/local` (k3d) and `overlays/prod` set image tags, the hostname, the Supabase project and the web config. Deploy with `kubectl apply -k deploy/k8s/overlays/<env>`.
 - Everything lives in the `mushpoint` namespace.
-- The API Deployment runs 2 replicas of `mushpoint-api`. It reads env from a ConfigMap and a Secret, uses `GET /api/healthz` as the liveness probe and `GET /api/readyz` as the readiness probe, and sets resource requests and limits.
+- The API Deployment runs 2 replicas. An init container applies migrations before the API starts. It reads env from a generated ConfigMap and a Secret, uses `GET /api/healthz` as the liveness probe and `GET /api/readyz` as the readiness probe, and sets resource requests and limits.
 - The web Deployment runs nginx, serving the static build with SPA fallback. It mounts `/config.json` from a ConfigMap, so one image serves any environment.
-- The migrate Job runs the API image with `node dist/db/migrateCli.js`, reading `MIGRATE_DATABASE_URL` and `MUSHPOINT_APP_PASSWORD` from the Secret.
-- The Ingress routes `/api` to the API service and `/` to the web service on one origin, so CORS isn't needed. It also limits request rates per client IP through an ingress annotation, in front of the API's own per-IP and per-user limits.
-- The database is external (Supabase Postgres); no database runs in the cluster.
-- The Secret ships only as `deploy/secret.example.yaml`; the real one is created from a gitignored env file. The runbook covers create, load images, apply, scale, roll out, roll back, rotate secrets and tear down.
+- An `HTTPRoute` (Gateway API) attaches the app's hostname to the cluster's shared Gateway: `/api` to the API service and `/` to the web service on one origin, so CORS isn't needed. The Gateway, TLS and the load balancer belong to the cluster; locally, `deploy/local-cluster/` sets them up on k3d with k3s's bundled Traefik.
+- The database is external (Supabase Postgres, over verified TLS); no database runs in the cluster.
+- The Secret ships only as `deploy/secret.example.yaml`; the real one is created from a gitignored env file.
 
 ```mermaid
 flowchart TB
@@ -580,28 +579,26 @@ flowchart TB
         DEV_API --> SB1
     end
 
-    subgraph PLANNED["Planned: kind cluster (phase 3)"]
+    subgraph PLANNED["Kubernetes (k3d locally, shared k3s in production)"]
         direction LR
-        K_B["Browser<br/>localhost:8080"] --> ING["ingress-nginx<br/>(rate limit)"]
+        K_B["Browser"] --> GW["Gateway public<br/>(Traefik, cluster-owned)"]
         subgraph NS["namespace: mushpoint"]
-            ING -- "/" --> WEB["web Deployment<br/>nginx + config.json ConfigMap"]
-            ING -- "/api" --> APISVC["api Service"]
-            APISVC --> API1["api pod 1"]
-            APISVC --> API2["api pod 2"]
-            JOB["migrate Job<br/>node dist/db/migrateCli.js"]
-            CFG["ConfigMap + Secret"]
+            GW -- "HTTPRoute /" --> WEB["web Deployment<br/>nginx + config.json ConfigMap"]
+            GW -- "HTTPRoute /api" --> APISVC["api Service"]
+            APISVC --> API1["api pod 1<br/>(init: migrate)"]
+            APISVC --> API2["api pod 2<br/>(init: migrate)"]
+            CFG["ConfigMaps + Secret"]
         end
         API1 --> SBPG[("Supabase Postgres")]
         API2 --> SBPG
-        JOB --> SBPG
         API1 --> SB2["Supabase Auth + Storage"]
         K_B --> SB2
     end
 ```
 
-### Future: cloud (phase 4)
+### Production cluster
 
-Phase 4 moves the same manifests to a cloud cluster with a domain and HTTPS, and updates the Supabase redirect URLs for the real origin. It stays out of scope until the local cluster works, and no provider is chosen yet.
+The same manifests with `overlays/prod`: a real hostname, images from GHCR tagged by git SHA, and HTTPS terminated at the cluster's Gateway. The plan is a shared k3s cluster first, then possibly DigitalOcean (DOKS); the app manifests don't change between them, only the cluster-side Gateway. See [Production](docs/k8s-runbook.md#production) in the runbook.
 
 ## Configuration reference
 

@@ -266,10 +266,15 @@ accessibility, then ops.
 - [x] Kubernetes manifests (`deploy/k8s/`, kind config, example Secret) and
       runbook (`docs/k8s-runbook.md`): deploy, migrate, roll out, roll back,
       rotate `SUPABASE_SERVICE_KEY`, probes, incidents. Checked offline only
-- [ ] Run the kind walkthrough end to end and record it in the runbook
+- [x] Manifests as Kustomize base + `local` (k3d) / `prod` overlays; Gateway API
+      `HTTPRoute` on a shared Gateway (`public` in `gateway`) instead of the
+      ingress-nginx Ingress; migrations as an API init container instead of a Job;
+      k3d config + Traefik Gateway API for local. Rendered offline only
+- [ ] Run the k3d walkthrough end to end and record it in the runbook
 - [ ] Fill in incident contacts in the runbook
-- [ ] Pick an ingress controller: ingress-nginx (in the manifests, per the
-      plan) was retired in March 2026
+- [x] Pick an ingress controller: Traefik via the Gateway API (bundled with k3s,
+      installable on DOKS); the app ships only an `HTTPRoute`. ingress-nginx,
+      used before, was retired in March 2026
 
 ### 10. Legal and privacy
 

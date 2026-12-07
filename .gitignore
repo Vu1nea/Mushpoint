@@ -80,6 +80,4 @@ playwright-report
 # Kubernetes secrets filled in from deploy/secret.example.yaml
 deploy/secret.yaml
 deploy/*.env
-# Per-project Supabase CA certificate (docs/k8s-runbook.md, "Database connection").
-deploy/*.crt
 ideas-expansion.md

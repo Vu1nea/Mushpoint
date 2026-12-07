@@ -1,10 +1,9 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: web
-  namespace: mushpoint
+  name: api
 spec:
-  selector: { app: web }
+  selector: { app: api }
   ports:
     - name: http
       port: 80

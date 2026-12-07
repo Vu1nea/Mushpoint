@@ -1,0 +1,39 @@
+# Local k3d cluster (deploy/local-cluster/). Images are built on this machine
+# and copied into the cluster with `k3d image import`, so no registry. Open
+# http://mushpoint.localhost:8080 (browsers resolve *.localhost to 127.0.0.1).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Repeated from the base so the ConfigMaps generated here land there too.
+namespace: mushpoint
+resources:
+  - ../../base
+images:
+  - name: mushpoint-api
+    newTag: local
+  - name: mushpoint-web
+    newTag: local
+configMapGenerator:
+  # Adds this environment's Supabase project to the base api-config.
+  - name: api-config
+    behavior: merge
+    literals:
+      - SUPABASE_URL=https://your-project-ref.supabase.co
+  # The SPA's runtime config, mounted over /config.json. Public: every browser
+  # downloads it.
+  - name: web-config
+    files:
+      - config.json
+  # Supabase's CA certificate (public; download it per project, see
+  # docs/k8s-runbook.md "Database connection"). No hash suffix: a CA change is
+  # rare and goes with a restart.
+  - name: supabase-ca
+    files:
+      - supabase-ca.crt
+    options:
+      disableNameSuffixHash: true
+patches:
+  - target: { kind: HTTPRoute, name: mushpoint }
+    patch: |-
+      - op: replace
+        path: /spec/hostnames
+        value: ["mushpoint.localhost"]

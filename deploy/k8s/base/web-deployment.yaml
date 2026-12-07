@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
-  namespace: mushpoint
 spec:
   replicas: 2
   selector:
@@ -17,7 +16,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: mushpoint-web:local
+          # Tag (or registry) set per overlay: deploy/k8s/overlays/*/kustomization.yaml.
+          image: mushpoint-web
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -38,8 +38,9 @@ spec:
             requests: { cpu: 25m, memory: 32Mi }
             limits: { memory: 128Mi }
           volumeMounts:
-            # A subPath mount does not follow ConfigMap edits: after changing
-            # web-config, run `kubectl -n mushpoint rollout restart deploy/web`.
+            # A subPath mount does not follow ConfigMap edits, but web-config is
+            # generated with a content hash in its name, so editing config.json
+            # renames it and rolls these pods.
             - name: config
               mountPath: /usr/share/nginx/html/config.json
               subPath: config.json
