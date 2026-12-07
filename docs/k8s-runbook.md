@@ -86,10 +86,14 @@ server verified. The API and the migrations refuse to start when a non-local dat
 2. **Get Supabase's CA certificate.** Dashboard > Database settings > SSL configuration >
    Download certificate. Save it as `supabase-ca.crt` in the overlay
    (`deploy/k8s/overlays/local/` or `prod/`). It is public. Rendering fails until it exists.
+   The current one is `Supabase Root 2021 CA`, valid until 2031-04-26; replace it before then.
 3. **Point both URLs at it.** Append
    `?sslmode=verify-full&sslrootcert=/etc/mushpoint/supabase-ca.crt` to `DATABASE_URL` and
    `MIGRATE_DATABASE_URL` in `deploy/api-secrets.env` (shape in `../secret.example.yaml`).
-4. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` connections (5). Replicas times
+4. **Enforce SSL on the server too.** Database settings > SSL configuration > Enforce SSL on
+   incoming connections, on every project. The API's `verify-full` covers only the API; this makes
+   Postgres refuse plaintext from any client (psql, GUIs, scripts).
+5. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` connections (5). Replicas times
    that, plus 1 for a running migration, must stay under the pooler's pool size shown under
    Database > Connection pooling.
 
