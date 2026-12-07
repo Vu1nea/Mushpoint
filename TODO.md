@@ -257,6 +257,10 @@ accessibility, then ops.
 
 ### 9. Deployment and operations
 
+- [x] Database connection encrypted and verified: the API and migrations refuse a
+      non-local URL without `sslmode=verify-full` (`server/src/db/tls.ts`); Supabase's
+      CA mounted from the `supabase-ca` ConfigMap; URLs use the IPv4 session pooler,
+      not the IPv6-only `db.<ref>` host; `DB_POOL_MAX` per pod (5 in the ConfigMap)
 - [ ] Staging environment with its own Supabase project
 - [ ] Secrets in a secret manager, never in env files on disk
 - [x] Kubernetes manifests (`deploy/k8s/`, kind config, example Secret) and

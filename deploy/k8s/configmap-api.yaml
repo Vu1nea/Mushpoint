@@ -11,5 +11,8 @@ data:
   # the real client address.
   TRUST_PROXY: "1"
   LOG_LEVEL: info
+  # Postgres connections per API pod. replicas x this must stay under the
+  # Supabase pooler's pool size (Database > Connection pooling in the dashboard).
+  DB_POOL_MAX: "5"
   # Your Supabase project URL: public, but different per environment.
   SUPABASE_URL: https://your-project-ref.supabase.co

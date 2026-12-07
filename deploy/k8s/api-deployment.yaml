@@ -61,6 +61,10 @@ spec:
             limits: { memory: 384Mi }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            # Supabase's CA certificate, named by sslrootcert in the database URLs.
+            - { name: supabase-ca, mountPath: /etc/mushpoint, readOnly: true }
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: supabase-ca
+          configMap: { name: supabase-ca }

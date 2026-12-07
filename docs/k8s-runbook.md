@@ -20,7 +20,8 @@ tear down. The database, auth and image storage stay on Supabase; nothing statef
 | File | What it is |
 | --- | --- |
 | `namespace.yaml` | Everything lives in the `mushpoint` namespace. |
-| `configmap-api.yaml` | Non-secret API settings: `PORT`, `TRUST_PROXY=1` (the ingress is one hop), `LOG_LEVEL`, `SUPABASE_URL`. |
+| `configmap-api.yaml` | Non-secret API settings: `PORT`, `TRUST_PROXY=1` (the ingress is one hop), `LOG_LEVEL`, `DB_POOL_MAX`, `SUPABASE_URL`. |
+| `supabase-ca` ConfigMap | Not a file: created from Supabase's CA certificate (see [Database connection](#database-connection)) and mounted at `/etc/mushpoint/supabase-ca.crt` in the API pods and the migrate Job. |
 | `configmap-web.yaml` | The SPA's `config.json` (API path, Supabase URL, publishable key). All public. |
 | `../secret.example.yaml` | Shape of the `api-secrets` Secret. Kept outside `k8s/` so `kubectl apply -f deploy/k8s` never applies placeholders. |
 | `migrate-job.yaml` | Runs `node dist/db/migrateCli.js` from the API image as the database owner. Migrations only add, and applied ones are skipped. |
@@ -34,6 +35,31 @@ tear down. The database, auth and image storage stay on Supabase; nothing statef
 
 Docker, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) and kubectl. A
 Supabase project with migrations applicable to its Postgres (see the root README).
+
+## Database connection
+
+The API and the migrate Job reach Supabase Postgres over the internet, so the connection must be
+encrypted and the server verified. Both refuse to start when a non-local database URL lacks
+`sslmode=verify-full`.
+
+1. **Use the pooler host.** `db.<ref>.supabase.co` is IPv6-only unless the project has the IPv4
+   add-on, and most clusters (kind, k3s on a VPS, DigitalOcean) have no IPv6 egress. Use the
+   Supavisor **session** pooler from the dashboard (Connect > Session pooler):
+   `aws-0-<region>.pooler.supabase.com:5432`, with the user written as `<role>.<project-ref>`,
+   for example `mushpoint_app.abcdefgh`. Not transaction mode (6543): migrations hold an
+   advisory lock across statements.
+2. **Get Supabase's CA certificate.** Dashboard > Database settings > SSL configuration >
+   Download certificate. Save it as `deploy/supabase-ca.crt` (public, but per project, so it
+   is not committed).
+3. **Point both URLs at it.** Append
+   `?sslmode=verify-full&sslrootcert=/etc/mushpoint/supabase-ca.crt` to `DATABASE_URL` and
+   `MIGRATE_DATABASE_URL` in `deploy/api-secrets.env` (shape in `../secret.example.yaml`).
+4. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` connections (5 in
+   `configmap-api.yaml`). Replicas times that, plus 1 for a running migration, must stay under
+   the pooler's pool size shown under Database > Connection pooling.
+
+`sslmode=require` is refused on purpose: node-pg treats it as `verify-full` today but will switch
+to libpq's meaning (encrypt, verify nothing) in its next major version.
 
 ## Bring it up
 
@@ -54,6 +80,8 @@ kind load docker-image mushpoint-api:local mushpoint-web:local --name mushpoint
 kubectl apply -f deploy/k8s/namespace.yaml
 # Edit SUPABASE_URL in configmap-api.yaml and config.json in configmap-web.yaml first.
 kubectl apply -f deploy/k8s/configmap-api.yaml -f deploy/k8s/configmap-web.yaml
+# Supabase's CA, see "Database connection" above.
+kubectl -n mushpoint create configmap supabase-ca --from-file=supabase-ca.crt=deploy/supabase-ca.crt
 # deploy/api-secrets.env is gitignored; one KEY=value per line, keys as in secret.example.yaml.
 kubectl -n mushpoint create secret generic api-secrets --from-env-file=deploy/api-secrets.env
 
@@ -155,6 +183,9 @@ kind delete cluster --name mushpoint
 | Symptom | First check |
 | --- | --- |
 | Every page shows "service unavailable" | `kubectl -n mushpoint get pods`: API pods NotReady means `/api/readyz` cannot reach Postgres. Check Supabase status and `DATABASE_URL`. |
+| API or migrate exits at start-up naming `sslmode=verify-full` | The database URL is remote and lacks `?sslmode=verify-full&sslrootcert=...`. See [Database connection](#database-connection). |
+| API pods NotReady, logs show `self-signed certificate in certificate chain` or `ENOENT .../supabase-ca.crt` | The `supabase-ca` ConfigMap is missing, or holds a different project's certificate. Pods stuck in `ContainerCreating` mean it was never created. |
+| API pods NotReady, logs show `ENETUNREACH` or `ENOTFOUND` | The URL uses the IPv6-only `db.<ref>.supabase.co`; switch to the session pooler host. |
 | Sign-in works, every API call is 401 | `SUPABASE_URL` in `api-config` does not match the project in `config.json`. |
 | Image uploads fail with 413 | The ingress body limit (`proxy-body-size`) is below the upload size. |
 | Bursts of 429 | The ingress limit (20/s per IP) or the API limit (600/min per IP). Behind another proxy, `TRUST_PROXY` must count every hop. |
