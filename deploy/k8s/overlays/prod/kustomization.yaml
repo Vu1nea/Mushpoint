@@ -17,12 +17,14 @@ images:
     newTag: REPLACE_WITH_GIT_SHA
 configMapGenerator:
   # Adds this environment's Supabase project to the base api-config.
+  # api.env and config.json are gitignored: copy them from api.example.env and
+  # config.example.json and fill them in (docs/k8s-runbook.md).
   - name: api-config
     behavior: merge
-    literals:
-      - SUPABASE_URL=https://your-project-ref.supabase.co
-  # The SPA's runtime config, mounted over /config.json. Public: every browser
-  # downloads it.
+    envs:
+      - api.env
+  # The SPA's runtime config, mounted over /config.json. Every browser
+  # downloads it, so nothing in it is secret; kept out of git by choice.
   - name: web-config
     files:
       - config.json

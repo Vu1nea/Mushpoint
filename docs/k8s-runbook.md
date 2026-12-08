@@ -54,8 +54,9 @@ overlay changes only what differs: image tags, the hostname, the Supabase projec
 
 | In each overlay | What it is |
 | --- | --- |
-| `kustomization.yaml` | Image tags, hostname, `SUPABASE_URL`. |
-| `config.json` | The SPA's runtime config (API path, Supabase URL, publishable key). All public. |
+| `kustomization.yaml` | Image tags, hostname. |
+| `api.env` | `SUPABASE_URL` for the API. **Gitignored**: copy `api.example.env` and fill it in. |
+| `config.json` | The SPA's runtime config (API path, Supabase URL, publishable key). Every browser downloads it, so nothing in it is secret, but it stays out of git by choice. **Gitignored**: copy `config.example.json` and fill it in. |
 | `supabase-ca.crt` | Supabase's CA certificate, you add it (see [Database connection](#database-connection)). Public, so it is committed. |
 
 ConfigMaps generated from these files get a hash of their contents in their name, and the
@@ -139,8 +140,8 @@ docker build -t mushpoint-web:local app
 k3d image import mushpoint-api:local mushpoint-web:local -c mushpoint
 
 # 3. Config and secrets
-# Edit SUPABASE_URL in deploy/k8s/overlays/local/kustomization.yaml and
-# deploy/k8s/overlays/local/config.json; add supabase-ca.crt there (see "Database connection").
+# In deploy/k8s/overlays/local/: copy api.example.env to api.env and config.example.json to
+# config.json, fill both in (gitignored). supabase-ca.crt is already there.
 kubectl create namespace mushpoint
 # deploy/api-secrets.env is gitignored; one KEY=value per line, keys as in secret.example.yaml.
 kubectl -n mushpoint create secret generic api-secrets --from-env-file=deploy/api-secrets.env
@@ -160,8 +161,9 @@ To see what an overlay produces without applying it: `kubectl kustomize deploy/k
 The same steps, minus `deploy/local-cluster/`, which the cluster owner replaces with the real
 Gateway (HTTPS listener, cert-manager certificate, HTTP-to-HTTPS redirect).
 
-1. In `deploy/k8s/overlays/prod/`: set the hostname in `kustomization.yaml`, `SUPABASE_URL`,
-   `config.json`, and add `supabase-ca.crt`.
+1. In `deploy/k8s/overlays/prod/`: set the hostname in `kustomization.yaml`; create `api.env`
+   and `config.json` from their `.example` files. Both are gitignored, so whoever deploys needs
+   them on disk (a GitOps tool will need them from a secret manager instead).
 2. Set both image tags to the git SHA CI pushed to GHCR (`newTag`, or
    `kustomize edit set image`). If the GHCR packages are private, the namespace needs an
    `imagePullSecret`.
@@ -235,7 +237,7 @@ kubectl -n mushpoint rollout undo deploy/api            # previous revision
 
 ### Change runtime config
 
-Edit `config.json` or a value in the overlay's `kustomization.yaml`, then
+Edit `config.json`, `api.env` or a value in the overlay's `kustomization.yaml`, then
 `kubectl apply -k deploy/k8s/overlays/<env>`. The ConfigMap's name changes with its contents, so
 the affected pods roll by themselves.
 
@@ -286,7 +288,7 @@ k3d cluster delete mushpoint
 | API pods NotReady, logs show `self-signed certificate in certificate chain` | `supabase-ca.crt` in the overlay is missing or belongs to a different project. |
 | API pods NotReady, logs show `ENETUNREACH` or `ENOTFOUND` | The URL uses the IPv6-only `db.<ref>.supabase.co`; switch to the session pooler host. |
 | Pods stuck in `CreateContainerConfigError` | The `api-secrets` Secret is missing or lacks a key: `kubectl -n mushpoint describe pod <pod>`. |
-| Sign-in works, every API call is 401 | `SUPABASE_URL` in the overlay does not match the project in `config.json`. |
+| Sign-in works, every API call is 401 | `SUPABASE_URL` in the overlay's `api.env` does not match the project in `config.json`. |
 | Bursts of 429 for everyone at once | The API sees one address for all clients: see [Client IP](#client-ip). |
 | Pods restart in a loop | `kubectl -n mushpoint logs <pod> --previous`. A missing required env var stops the API at start-up with its name. |
 

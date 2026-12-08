@@ -264,6 +264,9 @@ accessibility, then ops.
 - [x] Supabase "Enforce SSL on incoming connections" on (production project, 2026-12-07);
       Supabase Root 2021 CA committed in both overlays
 - [ ] Replace `supabase-ca.crt` before it expires (2031-04-26)
+- [ ] Overlay `config.json` and `api.env` are gitignored (owner's choice: keep the project
+      ref and publishable key out of git). Argo CD can't read gitignored files, so
+      GitOps needs them from the secret manager (above) or SOPS
 - [ ] Staging environment with its own Supabase project
 - [ ] Secrets in a secret manager, never in env files on disk
 - [x] Kubernetes manifests (`deploy/k8s/`, kind config, example Secret) and
