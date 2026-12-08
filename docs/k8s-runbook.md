@@ -73,6 +73,24 @@ root README.
 
 ## Database connection
 
+### Local option: the dev compose database
+
+For a first k3d run that cannot touch Supabase's database, point both URLs at the dev Postgres
+from `server/docker-compose.yml` (start it with `npm run db:up` in `server/`). Pods reach your
+machine as `host.k3d.internal`:
+
+```
+MIGRATE_DATABASE_URL=postgres://postgres:postgres@host.k3d.internal:54329/postgres
+DATABASE_URL=postgres://mushpoint_app:mushpoint_app@host.k3d.internal:54329/postgres
+MUSHPOINT_APP_PASSWORD=mushpoint_app
+```
+
+No TLS is needed: `host.k3d.internal` counts as local, like `localhost`. Sign-in and image
+storage still use the Supabase project in the overlay. Switch to Supabase below when you want to
+test the production-style connection.
+
+### Supabase
+
 The API reaches Supabase Postgres over the internet, so the connection must be encrypted and the
 server verified. The API and the migrations refuse to start when a non-local database URL lacks
 `sslmode=verify-full`.

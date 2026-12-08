@@ -6,7 +6,8 @@ describe('assertDatabaseTls', () => {
     'postgres://u:p@localhost:54329/postgres',
     'postgres://u:p@127.0.0.1:5432/postgres',
     'postgres://u:p@[::1]:5432/postgres',
-    'postgres://u:p@host.docker.internal:54329/postgres'
+    'postgres://u:p@host.docker.internal:54329/postgres',
+    'postgres://u:p@host.k3d.internal:54329/postgres'
   ])('allows plaintext to a local database: %s', (url) => {
     expect(() => assertDatabaseTls(url, 'DATABASE_URL')).not.toThrow();
   });
