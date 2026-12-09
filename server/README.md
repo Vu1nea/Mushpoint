@@ -37,12 +37,13 @@ The API and the migration runner read these variables from `.env`:
 
 | Variable | Used by | Required | Meaning |
 |---|---|---|---|
-| `DATABASE_URL` | API | yes | Connection string for role `mushpoint_app` (`NOBYPASSRLS`). Never the owner or a Supabase service role. |
+| `DATABASE_URL` | API | yes | Connection string for role `mushpoint_app` (`NOBYPASSRLS`). Never the owner or a Supabase service role. A remote host needs `?sslmode=verify-full` (plus `sslrootcert` for Supabase's CA), or the API refuses to start. |
 | `SUPABASE_URL` | API | yes | Project URL, such as `https://abcd.supabase.co`. The API ignores a trailing slash. |
 | `SUPABASE_SERVICE_KEY` | API | yes | Service key, used only to call Storage and the Auth admin API (account deletion). |
 | `PORT` | API | no (3000) | Listen port. |
 | `IMAGE_BUCKET` | API | no (`vision`) | Storage bucket for vision board images. |
-| `MIGRATE_DATABASE_URL` | migrate | yes | Owner connection string, used only by migrations. |
+| `DB_POOL_MAX` | API | no (10) | Postgres connections per API process. Replicas times this must stay under the database's connection limit. |
+| `MIGRATE_DATABASE_URL` | migrate | yes | Owner connection string, used only by migrations. Same TLS rule as `DATABASE_URL`. |
 | `MUSHPOINT_APP_PASSWORD` | migrate | yes | Password the migration sets on `mushpoint_app`. |
 
 ## Supabase setup

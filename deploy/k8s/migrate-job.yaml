@@ -36,3 +36,9 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 64Mi }
             limits: { memory: 256Mi }
+          volumeMounts:
+            # Supabase's CA certificate, named by sslrootcert in MIGRATE_DATABASE_URL.
+            - { name: supabase-ca, mountPath: /etc/mushpoint, readOnly: true }
+      volumes:
+        - name: supabase-ca
+          configMap: { name: supabase-ca }
