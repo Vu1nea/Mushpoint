@@ -259,7 +259,7 @@ accessibility, then ops.
 
 - [x] Database connection encrypted and verified: the API and migrations refuse a
       non-local URL without `sslmode=verify-full` (`server/src/db/tls.ts`); Supabase's
-      CA mounted from the `supabase-ca` ConfigMap; URLs use the IPv4 session pooler,
+      CA mounted from the `supabase-ca` ConfigMap; URLs use the IPv4 transaction pooler (6543),
       not the IPv6-only `db.<ref>` host; `DB_POOL_MAX` per pod (5 in the ConfigMap)
 - [x] Supabase "Enforce SSL on incoming connections" on (production project, 2026-12-07);
       Supabase Root 2021 CA committed in both overlays
@@ -278,6 +278,12 @@ accessibility, then ops.
       k3d config + Traefik Gateway API for local. Rendered offline only
 - [x] Run the k3d walkthrough end to end and record it in the runbook (2026-12-09;
       found the API image's non-numeric `USER`, now `USER 1000`)
+- [x] Namespace hardening: default-deny NetworkPolicies (gateway in, DNS +
+      Postgres + HTTPS out for the API, nothing out for web), Pod Security
+      `restricted` enforced, ResourceQuota + LimitRange, PodDisruptionBudgets,
+      spread over nodes, no service account token. Checked on k3d 2026-12-09
+- [ ] On a cluster whose gateway controller is not k3s Traefik, patch
+      `allow-from-gateway` in that overlay (runbook "Network policies")
 - [ ] Fill in incident contacts in the runbook
 - [x] Pick an ingress controller: Traefik via the Gateway API (bundled with k3s,
       installable on DOKS); the app ships only an `HTTPRoute`. ingress-nginx,

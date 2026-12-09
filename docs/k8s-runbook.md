@@ -43,9 +43,12 @@ overlay changes only what differs: image tags, the hostname, the Supabase projec
 
 | In `base/` | What it is |
 | --- | --- |
-| `namespace.yaml` | The `mushpoint` namespace. |
+| `namespace.yaml` | The `mushpoint` namespace, with Pod Security `restricted` enforced: the API server refuses pods that run as root, can escalate privileges, keep capabilities or skip seccomp. |
+| `networkpolicy.yaml` | Default deny in and out, then: DNS for every pod; in from the gateway's proxy only; out from the API to ports 5432, 6543 and 443 only. See [Network policies](#network-policies). |
+| `pdb.yaml` | PodDisruptionBudgets: a node drain or cluster upgrade keeps at least one API and one web pod running. |
+| `limits.yaml` | ResourceQuota (what the namespace may take from the shared cluster: 10 pods, 1 CPU and 1 Gi memory requested, 2 Gi limits, no LoadBalancer or NodePort Services) and LimitRange (defaults for containers that set no resources). |
 | `kustomization.yaml` | Lists the files below and generates `api-config` (`PORT`, `TRUST_PROXY=1`, `LOG_LEVEL`, `DB_POOL_MAX=5`). |
-| `api-deployment.yaml` | 2 API pods. An init container runs migrations first (see [Migrations](#migrations)). Liveness `GET /api/healthz` (process up), readiness `GET /api/readyz` (database reachable). Rolling update with no unavailable pods; a 5 s `preStop` sleep, then the API drains for up to 20 s inside a 30 s grace period. Non-root, read-only root filesystem, all capabilities dropped. |
+| `api-deployment.yaml` | 2 API pods. An init container runs migrations first (see [Migrations](#migrations)). Liveness `GET /api/healthz` (process up), readiness `GET /api/readyz` (database reachable). Rolling update with no unavailable pods; a 5 s `preStop` sleep, then the API drains for up to 20 s inside a 30 s grace period. Non-root, read-only root filesystem, all capabilities dropped, no Kubernetes API token mounted. Replicas prefer different nodes (soft rule: a single node still runs both, and a rollout can leave them together until the next reschedule). |
 | `api-service.yaml`, `web-service.yaml` | Cluster-internal port 80 to each Deployment's `http` port. |
 | `web-deployment.yaml` | 2 nginx pods serving the static build, `config.json` mounted from `web-config`. Same hardening as the API; `/tmp` is the only writable path. |
 | `httproute.yaml` | Attaches to the shared Gateway for this app's hostname. One origin: `/api` to the API, `/` to the SPA, so no CORS. |
@@ -101,10 +104,18 @@ server verified. The API and the migrations refuse to start when a non-local dat
 
 1. **Use the pooler host.** `db.<ref>.supabase.co` is IPv6-only unless the project has the IPv4
    add-on, and most clusters (k3d, k3s on a VPS, DigitalOcean) have no IPv6 egress. Use the
-   Supavisor **session** pooler from the dashboard (Connect > Session pooler):
-   `aws-0-<region>.pooler.supabase.com:5432`, with the user written as `<role>.<project-ref>`,
-   for example `mushpoint_app.abcdefgh`. Not transaction mode (6543): migrations hold an
-   advisory lock across statements.
+   Supavisor pooler from the dashboard (Connect > Method), host
+   `aws-0-<region>.pooler.supabase.com` (or `aws-1-…`), with the user written as
+   `<role>.<project-ref>`, for example `mushpoint_app.abcdefgh`:
+   - `DATABASE_URL`: **transaction** pooler, port 6543. Each request is one transaction and its
+     user setting and lock are transaction-local (`server/src/db/scope.ts`), so connections can
+     be shared between transactions, and pods can be added without running out of them.
+   - `MIGRATE_DATABASE_URL`: the same **transaction** pooler, port 6543, as the owner
+     (`postgres.<ref>`). A migration run is one transaction with a transaction-scoped lock, so
+     it needs no session. (The session pooler on 5432 also works in principle, but on
+     2026-12-09 it reset every connection after ~20 s for this project while 6543 worked.)
+   - The dashboard's string always shows the `postgres` user and no `sslmode`; change the user
+     for `DATABASE_URL`, and percent-encode special characters in passwords (`@` is `%40`).
 2. **Get Supabase's CA certificate.** Dashboard > Database settings > SSL configuration >
    Download certificate. Save it as `supabase-ca.crt` in the overlay
    (`deploy/k8s/overlays/local/` or `prod/`). It is public. Rendering fails until it exists.
@@ -115,9 +126,10 @@ server verified. The API and the migrations refuse to start when a non-local dat
 4. **Enforce SSL on the server too.** Database settings > SSL configuration > Enforce SSL on
    incoming connections, on every project. The API's `verify-full` covers only the API; this makes
    Postgres refuse plaintext from any client (psql, GUIs, scripts).
-5. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` connections (5). Replicas times
-   that, plus 1 for a running migration, must stay under the pooler's pool size shown under
-   Database > Connection pooling.
+5. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` client connections (5) to the
+   transaction pooler, which shares a smaller set of Postgres connections among them; the
+   client limit (Database > Connection pooling) is in the hundreds. Each running migration
+   holds one Postgres connection for its transaction.
 
 `sslmode=require` is refused on purpose: node-pg treats it as `verify-full` today but will switch
 to libpq's meaning (encrypt, verify nothing) in its next major version.
@@ -186,6 +198,51 @@ shared across your devices; fine for personal use.
 To share it outside your tailnet (public internet) use `tailscale funnel` instead, but that is a
 public deployment: treat it like production (custom SMTP, Supabase settings, rate limits).
 
+## Network policies
+
+`base/networkpolicy.yaml` drops all traffic in and out of the namespace, then allows:
+
+| Pods | In | Out |
+| --- | --- | --- |
+| api | From the gateway proxy, on `http` | DNS; TCP 6543 (Postgres, transaction pooler, API and migrate init container), 5432 (session pooler or direct, if used) and 443 (Supabase Auth and Storage), to any address |
+| web | From the gateway proxy, on `http` | DNS only |
+
+The local overlay adds `allow-dev-db.yaml`: TCP 54329 out from the API, for the dev compose
+database. It does nothing once `api-secrets` points at Supabase.
+
+Supabase's addresses are not fixed, so egress is limited by port, not by address. Kubelet probes
+come from the node and are not affected.
+
+**The gateway selector is cluster-specific.** `allow-from-gateway` admits pods labelled
+`app.kubernetes.io/name: traefik` in `kube-system`, which is where k3s runs Traefik. On a cluster
+where the gateway controller lives elsewhere (DigitalOcean, a Traefik installed by Helm into its
+own namespace), add a patch in that overlay, or every request will time out at the gateway:
+
+```yaml
+patches:
+  - target: { kind: NetworkPolicy, name: allow-from-gateway }
+    patch: |-
+      - op: replace
+        path: /spec/ingress/0/from/0
+        value:
+          namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: traefik }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+```
+
+Find the right labels with `kubectl get pods -A -l app.kubernetes.io/name=traefik --show-labels`.
+
+Check the rules hold (each should fail with "Connection refused" or a timeout):
+
+```sh
+# From another namespace to the API
+kubectl run np-test -n default --rm -i --restart=Never --image=busybox:1.37 -- \
+  wget -q -T 5 -O /dev/null http://api.mushpoint.svc/api/healthz
+# From web to the internet
+kubectl -n mushpoint exec deploy/web -- wget -q -T 5 -O /dev/null https://example.com
+```
+
 ## Production
 
 The same steps, minus `deploy/local-cluster/`, which the cluster owner replaces with the real
@@ -222,8 +279,10 @@ Each API pod has an init container, `migrate`, that runs `node dist/db/migrateCl
 database owner before the API container starts. So a new version never serves before its
 migrations are applied, and a deploy is one `kubectl apply -k`.
 
-- Applied migrations are skipped, and an advisory lock lets one pod migrate at a time, so every
-  pod running it is safe.
+- Applied migrations are skipped. The whole run is one transaction holding
+  `pg_advisory_xact_lock`, so pods starting together take turns, a failed migration leaves the
+  schema unchanged, and it works through the transaction pooler. Migration files must be
+  transaction-safe: no `CREATE INDEX CONCURRENTLY`, no `VACUUM`.
 - Migrations only add, so old pods keep serving on the newer schema during a rollout. There is no
   down-migration; a bad migration is fixed with a new one.
 - The owner credentials (`MIGRATE_DATABASE_URL`, `MUSHPOINT_APP_PASSWORD`) are in the init
@@ -316,7 +375,7 @@ k3d cluster delete mushpoint
 | API pods stuck in `Init:Error` / `Init:CrashLoopBackOff` | A migration failed: `kubectl -n mushpoint logs <pod> -c migrate`. Old pods keep serving. |
 | API exits at start-up naming `sslmode=verify-full` | The database URL is remote and lacks `?sslmode=verify-full&sslrootcert=...`. See [Database connection](#database-connection). |
 | API pods NotReady, logs show `self-signed certificate in certificate chain` | `supabase-ca.crt` in the overlay is missing or belongs to a different project. |
-| API pods NotReady, logs show `ENETUNREACH` or `ENOTFOUND` | The URL uses the IPv6-only `db.<ref>.supabase.co`; switch to the session pooler host. |
+| API pods NotReady, logs show `ENETUNREACH` or `ENOTFOUND` | The URL uses the IPv6-only `db.<ref>.supabase.co`; switch to the pooler host (port 6543 for both URLs). |
 | Pods stuck in `CreateContainerConfigError` | The `api-secrets` Secret is missing or lacks a key: `kubectl -n mushpoint describe pod <pod>`. |
 | Sign-in works, every API call is 401 | `SUPABASE_URL` in the overlay's `api.env` does not match the project in `config.json`. |
 | Bursts of 429 for everyone at once | The API sees one address for all clients: see [Client IP](#client-ip). |
@@ -331,3 +390,5 @@ Contacts: _owner to fill in (who is paged, Supabase account owner, where status 
 | 2026-11-20 | Claude | Manifests parsed, references cross-checked. Both images run read-only with `/tmp` writable; `/api/healthz` 200, `/api/readyz` 500 without a database, SIGTERM drains and exits. kind not installed on this machine, so the cluster walkthrough is not yet run. |
 | 2026-12-09 | Claude, with the owner | Full k3d walkthrough on Windows (Docker Desktop 4.102, cgroup v2; k3d 5.9, k3s 1.35.5, kubectl 1.37), dev compose database via `host.k3d.internal`. GatewayClass accepted, Gateway programmed, both Deployments ready, migrations applied by the init container. Through the gateway: `/api/healthz` and `/api/readyz` 200, `/`, `/goals`, `/config.json` 200, `/api/categories` 401 without a token, CSP/HSTS/X-Frame-Options present, unknown host 404. Found and fixed: the API image's `USER node` failed `runAsNonRoot` (now `USER 1000`). Sign-in in a browser not yet tried. |
 | 2026-12-07 | Claude | Moved to Kustomize (base + local/prod overlays), Gateway API `HTTPRoute`, migrations as an init container, k3d instead of kind. Both overlays render with `kubectl kustomize` (kubectl 1.25); generated ConfigMap names resolve in the Deployments. k3d and Docker not available here, so still not run on a cluster. |
+| 2026-12-09 | Claude | Namespace hardening on k3d: Pod Security `restricted` admits both Deployments; after the rollout `/api/healthz`, `/api/readyz`, `/`, `/config.json` 200 via the gateway, `/api/categories` 401. API reaches Supabase JWKS on 443 and the dev database on 54329; API to port 80 and web to the internet refused; a pod in `default` cannot reach the API Service. No service account token in the pods. Quota in use: 4 pods, 250m CPU, 320Mi requested, 1Gi limits. Replicas rescheduled onto different nodes. `*.ts.net` hosts route (200), unknown hosts 404. |
+| 2026-12-09 | Claude, with the owner | k3d cluster against the Supabase project: both URLs on the transaction pooler (6543) with `verify-full`. Migrations applied from the init container; API connects as `mushpoint_app` with `rolbypassrls = false`; `/api/readyz` 200. Owner signed in through `http://mushpoint.localhost:8080` and created a goal. The session pooler (5432) reset every connection after ~20 s, hence migrations moved to a single transaction. |

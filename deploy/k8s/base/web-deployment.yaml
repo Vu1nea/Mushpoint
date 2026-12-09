@@ -10,6 +10,16 @@ spec:
     metadata:
       labels: { app: web }
     spec:
+      # The pods never call the Kubernetes API, so they get no token for it.
+      automountServiceAccountToken: false
+      # Spread replicas over nodes so one node going down leaves one serving.
+      # ScheduleAnyway: a single-node cluster still runs both.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: web }
       securityContext:
         runAsNonRoot: true
         seccompProfile:
