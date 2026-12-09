@@ -1,0 +1,68 @@
+# Network rules for the mushpoint namespace. Policies add up: anything not
+# allowed by one of them is dropped. Needs a CNI that enforces NetworkPolicy
+# (k3s does by default; DigitalOcean's Cilium does too).
+#
+# 1. Nothing in or out by default.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# 2. Every pod may look up names in the cluster DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# 3. Only the gateway's proxy reaches the pods, and only on their http port.
+# The selector names the cluster's gateway controller: k3s's Traefik in
+# kube-system. A cluster with a different controller patches this in its
+# overlay (docs/k8s-runbook.md, "Network policies").
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-gateway
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [api, web] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports:
+        - { protocol: TCP, port: http }
+---
+# 4. The API (and its migrate init container) talks to Postgres and to
+# Supabase over HTTPS (JWKS, Storage). Supabase's addresses are not fixed, so
+# this allows those ports to any address; the web pods get no egress at all.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-egress
+spec:
+  podSelector:
+    matchLabels: { app: api }
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - { protocol: TCP, port: 5432 }
+        - { protocol: TCP, port: 443 }

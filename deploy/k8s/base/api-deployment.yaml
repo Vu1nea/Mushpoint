@@ -12,6 +12,16 @@ spec:
     metadata:
       labels: { app: api }
     spec:
+      # The pods never call the Kubernetes API, so they get no token for it.
+      automountServiceAccountToken: false
+      # Spread replicas over nodes so one node going down leaves one serving.
+      # ScheduleAnyway: a single-node cluster still runs both.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: api }
       # The API drains in-flight requests on SIGTERM and gives up after 20 s
       # (server/src/shutdown.ts), inside this 30 s grace period.
       terminationGracePeriodSeconds: 30

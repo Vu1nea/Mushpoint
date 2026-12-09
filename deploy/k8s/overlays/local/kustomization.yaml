@@ -7,6 +7,7 @@ kind: Kustomization
 namespace: mushpoint
 resources:
   - ../../base
+  - allow-dev-db.yaml
 images:
   - name: mushpoint-api
     newTag: local

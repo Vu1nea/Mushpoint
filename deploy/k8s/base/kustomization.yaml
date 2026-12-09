@@ -18,6 +18,9 @@ resources:
   - web-deployment.yaml
   - web-service.yaml
   - httproute.yaml
+  - networkpolicy.yaml
+  - pdb.yaml
+  - limits.yaml
 # Non-secret API settings. The name gets a hash of the contents, and the
 # Deployment's reference follows it, so changing a value rolls the API pods.
 configMapGenerator:
