@@ -2,8 +2,8 @@ import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
 /** Requests allowed per window. Counters live in process memory, so with N
- * replicas the effective limit is up to N times higher; the ingress limit is
- * the shared backstop. */
+ * replicas the effective limit is up to N times higher. A gateway-wide limit,
+ * if the cluster has one, is the shared backstop (docs/k8s-runbook.md). */
 export interface Limits {
   /** Any /api request from one client address, per minute. */
   perIp: number;

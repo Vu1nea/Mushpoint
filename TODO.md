@@ -263,15 +263,37 @@ accessibility, then ops.
 
 ### 9. Deployment and operations
 
+- [x] Database connection encrypted and verified: the API and migrations refuse a
+      non-local URL without `sslmode=verify-full` (`server/src/db/tls.ts`); Supabase's
+      CA mounted from the `supabase-ca` ConfigMap; URLs use the IPv4 transaction pooler (6543),
+      not the IPv6-only `db.<ref>` host; `DB_POOL_MAX` per pod (5 in the ConfigMap)
+- [x] Supabase "Enforce SSL on incoming connections" on (production project, 2026-12-07);
+      Supabase Root 2021 CA committed in both overlays
+- [ ] Replace `supabase-ca.crt` before it expires (2031-04-26)
+- [ ] Overlay `config.json` and `api.env` are gitignored (owner's choice: keep the project
+      ref and publishable key out of git). Argo CD can't read gitignored files, so
+      GitOps needs them from the secret manager (above) or SOPS
 - [ ] Staging environment with its own Supabase project
 - [ ] Secrets in a secret manager, never in env files on disk
 - [x] Kubernetes manifests (`deploy/k8s/`, kind config, example Secret) and
       runbook (`docs/k8s-runbook.md`): deploy, migrate, roll out, roll back,
       rotate `SUPABASE_SERVICE_KEY`, probes, incidents. Checked offline only
-- [ ] Run the kind walkthrough end to end and record it in the runbook
+- [x] Manifests as Kustomize base + `local` (k3d) / `prod` overlays; Gateway API
+      `HTTPRoute` on a shared Gateway (`public` in `gateway`) instead of the
+      ingress-nginx Ingress; migrations as an API init container instead of a Job;
+      k3d config + Traefik Gateway API for local. Rendered offline only
+- [x] Run the k3d walkthrough end to end and record it in the runbook (2026-12-09;
+      found the API image's non-numeric `USER`, now `USER 1000`)
+- [x] Namespace hardening: default-deny NetworkPolicies (gateway in, DNS +
+      Postgres + HTTPS out for the API, nothing out for web), Pod Security
+      `restricted` enforced, ResourceQuota + LimitRange, PodDisruptionBudgets,
+      spread over nodes, no service account token. Checked on k3d 2026-12-09
+- [ ] On a cluster whose gateway controller is not k3s Traefik, patch
+      `allow-from-gateway` in that overlay (runbook "Network policies")
 - [ ] Fill in incident contacts in the runbook
-- [ ] Pick an ingress controller: ingress-nginx (in the manifests, per the
-      plan) was retired in March 2026
+- [x] Pick an ingress controller: Traefik via the Gateway API (bundled with k3s,
+      installable on DOKS); the app ships only an `HTTPRoute`. ingress-nginx,
+      used before, was retired in March 2026
 
 ### 10. Legal and privacy
 

@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: api }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: api }
+    spec:
+      # The pods never call the Kubernetes API, so they get no token for it.
+      automountServiceAccountToken: false
+      # Spread replicas over nodes so one node going down leaves one serving.
+      # ScheduleAnyway: a single-node cluster still runs both.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: api }
+      # The API drains in-flight requests on SIGTERM and gives up after 20 s
+      # (server/src/shutdown.ts), inside this 30 s grace period.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      # Runs to completion before the API container starts, so a new version
+      # never serves before its migrations are applied. Applied migrations are
+      # skipped, and the run is one transaction holding a transaction-scoped
+      # lock, so pods starting together take turns and a failure changes
+      # nothing. It needs no session, so the transaction pooler works. Migrations only add, so old pods keep serving
+      # during a rollout. The owner credentials live only in this container's
+      # environment; the API container cannot see them.
+      initContainers:
+        - name: migrate
+          image: mushpoint-api
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/db/migrateCli.js"]
+          env:
+            - name: MIGRATE_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: api-secrets, key: MIGRATE_DATABASE_URL }
+            - name: MUSHPOINT_APP_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: api-secrets, key: MUSHPOINT_APP_PASSWORD }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: supabase-ca, mountPath: /etc/mushpoint, readOnly: true }
+      containers:
+        - name: api
+          # Tag (or registry) set per overlay: deploy/k8s/overlays/*/kustomization.yaml.
+          image: mushpoint-api
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef: { name: api-config }
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: api-secrets, key: DATABASE_URL }
+            - name: SUPABASE_SERVICE_KEY
+              valueFrom:
+                secretKeyRef: { name: api-secrets, key: SUPABASE_SERVICE_KEY }
+          # Process alive: restart it if it stops answering.
+          livenessProbe:
+            httpGet: { path: /api/healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          # Database reachable: keep the pod out of the Service until it is.
+          readinessProbe:
+            httpGet: { path: /api/readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            # Give the gateway time to drop this pod before SIGTERM arrives.
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            # Supabase's CA certificate, named by sslrootcert in the database URLs.
+            - { name: supabase-ca, mountPath: /etc/mushpoint, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: supabase-ca
+          configMap: { name: supabase-ca }
