@@ -34,8 +34,11 @@ configMapGenerator:
     options:
       disableNameSuffixHash: true
 patches:
+  # *.ts.net: reached privately from other devices through `tailscale serve`
+  # (docs/k8s-runbook.md "Open it on your phone"). A suffix match, so the
+  # machine's tailnet name stays out of git; only tailnet members can reach it.
   - target: { kind: HTTPRoute, name: mushpoint }
     patch: |-
       - op: replace
         path: /spec/hostnames
-        value: ["mushpoint.localhost"]
+        value: ["mushpoint.localhost", "*.ts.net"]

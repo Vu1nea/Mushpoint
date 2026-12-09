@@ -157,6 +157,35 @@ Supabase project's redirect URLs first, or email links will not come back to the
 
 To see what an overlay produces without applying it: `kubectl kustomize deploy/k8s/overlays/local`.
 
+### Open it on your phone (Tailscale)
+
+[Tailscale](https://tailscale.com) puts your PC and phone on a private network (a "tailnet").
+`tailscale serve` then publishes the cluster at `https://<machine>.<tailnet>.ts.net` with a real
+certificate, reachable only from devices signed in to your tailnet. Nothing is opened to the
+internet and no router port is forwarded. HTTPS matters: the Supabase client needs a secure
+context for sign-in, which a plain `http://100.x.y.z:8080` would not be.
+
+One-time setup:
+
+1. Install Tailscale on the PC (`winget install --id Tailscale.Tailscale`) and on the phone, and
+   sign in to the same account on both.
+2. In the admin console (https://login.tailscale.com/admin/dns), keep MagicDNS on and turn on
+   **HTTPS Certificates**.
+3. On the PC: `tailscale serve --bg 8080`. It prints the `https://….ts.net` URL. The setting
+   survives reboots; `tailscale serve reset` removes it.
+4. Add `https://<machine>.<tailnet>.ts.net/auth/callback` to the Supabase project's redirect URLs.
+
+The local overlay's route already accepts `*.ts.net` hosts, so no cluster change is needed. Check
+from the PC: `curl https://<machine>.<tailnet>.ts.net/api/healthz` should answer `{"status":"ok"}`;
+a 404 means the Host header did not reach the route as expected.
+
+The first request to a new name can take a few seconds while Tailscale gets the certificate. The
+API sees every request as coming from the same address (the proxy), so per-IP rate limits are
+shared across your devices; fine for personal use.
+
+To share it outside your tailnet (public internet) use `tailscale funnel` instead, but that is a
+public deployment: treat it like production (custom SMTP, Supabase settings, rate limits).
+
 ## Production
 
 The same steps, minus `deploy/local-cluster/`, which the cluster owner replaces with the real
