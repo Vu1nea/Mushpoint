@@ -44,7 +44,7 @@ overlay changes only what differs: image tags, the hostname, the Supabase projec
 | In `base/` | What it is |
 | --- | --- |
 | `namespace.yaml` | The `mushpoint` namespace, with Pod Security `restricted` enforced: the API server refuses pods that run as root, can escalate privileges, keep capabilities or skip seccomp. |
-| `networkpolicy.yaml` | Default deny in and out, then: DNS for every pod; in from the gateway's proxy only; out from the API to ports 5432 and 443 only. See [Network policies](#network-policies). |
+| `networkpolicy.yaml` | Default deny in and out, then: DNS for every pod; in from the gateway's proxy only; out from the API to ports 5432, 6543 and 443 only. See [Network policies](#network-policies). |
 | `pdb.yaml` | PodDisruptionBudgets: a node drain or cluster upgrade keeps at least one API and one web pod running. |
 | `limits.yaml` | ResourceQuota (what the namespace may take from the shared cluster: 10 pods, 1 CPU and 1 Gi memory requested, 2 Gi limits, no LoadBalancer or NodePort Services) and LimitRange (defaults for containers that set no resources). |
 | `kustomization.yaml` | Lists the files below and generates `api-config` (`PORT`, `TRUST_PROXY=1`, `LOG_LEVEL`, `DB_POOL_MAX=5`). |
@@ -104,10 +104,14 @@ server verified. The API and the migrations refuse to start when a non-local dat
 
 1. **Use the pooler host.** `db.<ref>.supabase.co` is IPv6-only unless the project has the IPv4
    add-on, and most clusters (k3d, k3s on a VPS, DigitalOcean) have no IPv6 egress. Use the
-   Supavisor **session** pooler from the dashboard (Connect > Session pooler):
-   `aws-0-<region>.pooler.supabase.com:5432`, with the user written as `<role>.<project-ref>`,
-   for example `mushpoint_app.abcdefgh`. Not transaction mode (6543): migrations hold an
-   advisory lock across statements.
+   Supavisor pooler from the dashboard (Connect > Method), host
+   `aws-0-<region>.pooler.supabase.com` (or `aws-1-…`), with the user written as
+   `<role>.<project-ref>`, for example `mushpoint_app.abcdefgh`:
+   - `DATABASE_URL`: **transaction** pooler, port 6543. Each request is one transaction and its
+     user setting and lock are transaction-local (`server/src/db/scope.ts`), so connections can
+     be shared between transactions, and pods can be added without running out of them.
+   - `MIGRATE_DATABASE_URL`: **session** pooler, port 5432. Migrations hold a session advisory
+     lock across statements, which transaction mode would break.
 2. **Get Supabase's CA certificate.** Dashboard > Database settings > SSL configuration >
    Download certificate. Save it as `supabase-ca.crt` in the overlay
    (`deploy/k8s/overlays/local/` or `prod/`). It is public. Rendering fails until it exists.
@@ -118,9 +122,10 @@ server verified. The API and the migrations refuse to start when a non-local dat
 4. **Enforce SSL on the server too.** Database settings > SSL configuration > Enforce SSL on
    incoming connections, on every project. The API's `verify-full` covers only the API; this makes
    Postgres refuse plaintext from any client (psql, GUIs, scripts).
-5. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` connections (5). Replicas times
-   that, plus 1 for a running migration, must stay under the pooler's pool size shown under
-   Database > Connection pooling.
+5. **Size the pool.** Each API pod opens up to `DB_POOL_MAX` client connections (5) to the
+   transaction pooler, which shares a smaller set of Postgres connections among them; the
+   client limit (Database > Connection pooling) is in the hundreds. Each running migration
+   holds one Postgres connection through the session pooler for its whole run.
 
 `sslmode=require` is refused on purpose: node-pg treats it as `verify-full` today but will switch
 to libpq's meaning (encrypt, verify nothing) in its next major version.
@@ -195,7 +200,7 @@ public deployment: treat it like production (custom SMTP, Supabase settings, rat
 
 | Pods | In | Out |
 | --- | --- | --- |
-| api | From the gateway proxy, on `http` | DNS; TCP 5432 (Postgres, incl. the migrate init container) and 443 (Supabase Auth and Storage), to any address |
+| api | From the gateway proxy, on `http` | DNS; TCP 6543 (Postgres, transaction pooler), 5432 (session pooler, the migrate init container) and 443 (Supabase Auth and Storage), to any address |
 | web | From the gateway proxy, on `http` | DNS only |
 
 The local overlay adds `allow-dev-db.yaml`: TCP 54329 out from the API, for the dev compose
@@ -364,7 +369,7 @@ k3d cluster delete mushpoint
 | API pods stuck in `Init:Error` / `Init:CrashLoopBackOff` | A migration failed: `kubectl -n mushpoint logs <pod> -c migrate`. Old pods keep serving. |
 | API exits at start-up naming `sslmode=verify-full` | The database URL is remote and lacks `?sslmode=verify-full&sslrootcert=...`. See [Database connection](#database-connection). |
 | API pods NotReady, logs show `self-signed certificate in certificate chain` | `supabase-ca.crt` in the overlay is missing or belongs to a different project. |
-| API pods NotReady, logs show `ENETUNREACH` or `ENOTFOUND` | The URL uses the IPv6-only `db.<ref>.supabase.co`; switch to the session pooler host. |
+| API pods NotReady, logs show `ENETUNREACH` or `ENOTFOUND` | The URL uses the IPv6-only `db.<ref>.supabase.co`; switch to the pooler host (6543 for `DATABASE_URL`, 5432 for `MIGRATE_DATABASE_URL`). |
 | Pods stuck in `CreateContainerConfigError` | The `api-secrets` Secret is missing or lacks a key: `kubectl -n mushpoint describe pod <pod>`. |
 | Sign-in works, every API call is 401 | `SUPABASE_URL` in the overlay's `api.env` does not match the project in `config.json`. |
 | Bursts of 429 for everyone at once | The API sees one address for all clients: see [Client IP](#client-ip). |

@@ -32,6 +32,6 @@ configMapGenerator:
       # through (see docs/k8s-runbook.md, "Client IP").
       - TRUST_PROXY=1
       - LOG_LEVEL=info
-      # Postgres connections per API pod. Replicas x this must stay under the
-      # Supabase pooler's pool size (Database > Connection pooling).
+      # Postgres client connections per API pod, to the transaction pooler,
+      # which shares a smaller set of server connections among them.
       - DB_POOL_MAX=5
