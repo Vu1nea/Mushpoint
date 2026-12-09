@@ -276,7 +276,8 @@ accessibility, then ops.
       `HTTPRoute` on a shared Gateway (`public` in `gateway`) instead of the
       ingress-nginx Ingress; migrations as an API init container instead of a Job;
       k3d config + Traefik Gateway API for local. Rendered offline only
-- [ ] Run the k3d walkthrough end to end and record it in the runbook
+- [x] Run the k3d walkthrough end to end and record it in the runbook (2026-12-09;
+      found the API image's non-numeric `USER`, now `USER 1000`)
 - [ ] Fill in incident contacts in the runbook
 - [x] Pick an ingress controller: Traefik via the Gateway API (bundled with k3s,
       installable on DOKS); the app ships only an `HTTPRoute`. ingress-nginx,

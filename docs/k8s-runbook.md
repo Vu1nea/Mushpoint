@@ -5,10 +5,8 @@ on [k3d](https://k3d.io/) (k3s in Docker), and later on a shared k3s or DigitalO
 cluster. Also how to operate it: roll out, roll back, scale, rotate secrets, tear down. The
 database, auth and image storage stay on Supabase; nothing stateful runs in the cluster.
 
-> **Status:** the manifests render offline (`kubectl kustomize` on both overlays) and every
-> ConfigMap, Secret and Service reference resolves. Both images were run with the same read-only
-> root filesystem, probes and SIGTERM handling the manifests use. The k3d walkthrough below has
-> not been run end to end yet; record the result in [Verification log](#verification-log) when it is.
+> **Status:** the local k3d walkthrough below ran end to end on 2026-12-09 (see
+> [Verification log](#verification-log)). Production (`overlays/prod`) has not been deployed yet.
 
 ## Who owns what
 
@@ -72,6 +70,11 @@ the cluster owner's (for example a Traefik `RateLimit` middleware).
 Docker, [k3d](https://k3d.io/#installation) and kubectl. A Supabase project, set up as in the
 root README.
 
+Docker must use **cgroup v2** (`docker info --format "{{.CgroupVersion}}"` prints `2`): from
+Kubernetes 1.35 the kubelet refuses cgroup v1, and `k3d cluster create` then hangs waiting for a
+server that has exited. Current Docker Desktop on WSL2 uses v2; very old versions (4.13) report
+v1 and need updating.
+
 ## Database connection
 
 ### Local option: the dev compose database
@@ -128,9 +131,7 @@ Run from the repo root.
 k3d cluster create --config deploy/local-cluster/k3d-config.yaml
 # Turn on Traefik's Gateway API support; k3s redeploys Traefik with it.
 kubectl apply -f deploy/local-cluster/traefik-gateway-api.yaml
-# The Gateway API types. If this prints nothing, install them (then re-run the line):
-#   kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.1/standard-install.yaml
-kubectl get crd gateways.gateway.networking.k8s.io
+# k3s ships the Gateway API types; Traefik registers the `traefik` GatewayClass.
 kubectl wait --for=condition=Accepted gatewayclass/traefik --timeout=180s
 kubectl apply -f deploy/local-cluster/gateway.yaml
 
@@ -142,7 +143,7 @@ k3d image import mushpoint-api:local mushpoint-web:local -c mushpoint
 # 3. Config and secrets
 # In deploy/k8s/overlays/local/: copy api.example.env to api.env and config.example.json to
 # config.json, fill both in (gitignored). supabase-ca.crt is already there.
-kubectl create namespace mushpoint
+kubectl apply -f deploy/k8s/base/namespace.yaml
 # deploy/api-secrets.env is gitignored; one KEY=value per line, keys as in secret.example.yaml.
 kubectl -n mushpoint create secret generic api-secrets --from-env-file=deploy/api-secrets.env
 
@@ -299,4 +300,5 @@ Contacts: _owner to fill in (who is paged, Supabase account owner, where status 
 | Date | Who | Result |
 | --- | --- | --- |
 | 2026-11-20 | Claude | Manifests parsed, references cross-checked. Both images run read-only with `/tmp` writable; `/api/healthz` 200, `/api/readyz` 500 without a database, SIGTERM drains and exits. kind not installed on this machine, so the cluster walkthrough is not yet run. |
+| 2026-12-09 | Claude, with the owner | Full k3d walkthrough on Windows (Docker Desktop 4.102, cgroup v2; k3d 5.9, k3s 1.35.5, kubectl 1.37), dev compose database via `host.k3d.internal`. GatewayClass accepted, Gateway programmed, both Deployments ready, migrations applied by the init container. Through the gateway: `/api/healthz` and `/api/readyz` 200, `/`, `/goals`, `/config.json` 200, `/api/categories` 401 without a token, CSP/HSTS/X-Frame-Options present, unknown host 404. Found and fixed: the API image's `USER node` failed `runAsNonRoot` (now `USER 1000`). Sign-in in a browser not yet tried. |
 | 2026-12-07 | Claude | Moved to Kustomize (base + local/prod overlays), Gateway API `HTTPRoute`, migrations as an init container, k3d instead of kind. Both overlays render with `kubectl kustomize` (kubectl 1.25); generated ConfigMap names resolve in the Deployments. k3d and Docker not available here, so still not run on a cluster. |
