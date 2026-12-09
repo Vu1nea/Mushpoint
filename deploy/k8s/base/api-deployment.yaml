@@ -31,8 +31,9 @@ spec:
           type: RuntimeDefault
       # Runs to completion before the API container starts, so a new version
       # never serves before its migrations are applied. Applied migrations are
-      # skipped and an advisory lock lets one pod migrate at a time, so every
-      # pod running it is safe. Migrations only add, so old pods keep serving
+      # skipped, and the run is one transaction holding a transaction-scoped
+      # lock, so pods starting together take turns and a failure changes
+      # nothing. It needs no session, so the transaction pooler works. Migrations only add, so old pods keep serving
       # during a rollout. The owner credentials live only in this container's
       # environment; the API container cannot see them.
       initContainers:

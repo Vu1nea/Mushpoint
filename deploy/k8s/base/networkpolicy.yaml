@@ -51,9 +51,10 @@ spec:
       ports:
         - { protocol: TCP, port: http }
 ---
-# 4. The API talks to Postgres through Supabase's pooler (6543 transaction
-# mode for the API, 5432 session mode for the migrate init container) and to
-# Supabase over HTTPS (JWKS, Storage). Supabase's addresses are not fixed, so
+# 4. The API and its migrate init container talk to Postgres through
+# Supabase's transaction pooler (6543); 5432 covers the session pooler or a
+# direct connection, if a project uses one instead. And to Supabase over
+# HTTPS (JWKS, Storage). Supabase's addresses are not fixed, so
 # this allows those ports to any address; the web pods get no egress at all.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
