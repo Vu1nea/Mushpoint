@@ -113,6 +113,12 @@ accessibility, then ops.
       shorten the Supabase JWT expiry
 - [ ] Supabase: auth rate limits, CAPTCHA on sign-up and password reset,
       leaked-password protection, bucket stays private
+- [ ] Supabase: custom SMTP (Resend, Postmark, SES...). The built-in sender only
+      mails the org's team members, a few per hour, so real users get no
+      confirmation or reset emails
+- [x] Sign-up confirmation copy holds when the email already has an account
+      (Supabase sends nothing then, to prevent enumeration): points to sign-in
+      and password reset instead of claiming an email went out
 
 ### 4. Web client security headers
 

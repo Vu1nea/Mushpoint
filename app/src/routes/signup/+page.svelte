@@ -61,13 +61,24 @@
 	{/if}
 
 	{#if sent}
-		<h1 class="mb-1 font-display text-xl font-bold">Check your email to confirm your account</h1>
+		<!-- Supabase answers a sign-up for an existing email exactly like a new one
+		     (so nobody can probe which emails have accounts) and sends no email.
+		     This copy must stay true in both cases. -->
+		<h1 class="mb-1 font-display text-xl font-bold">Check your email</h1>
+		<p class="mb-3 text-sm text-muted">
+			If there's no account for <span class="font-semibold wrap-anywhere text-content"
+				>{email.trim()}</span
+			> yet, we've sent a link to confirm it. Open it in this browser to finish signing up.
+		</p>
 		<p class="mb-6 text-sm text-muted">
-			We sent a link to <span class="font-semibold wrap-anywhere text-content">{email.trim()}</span
-			>. Open it in this browser to finish signing up.
+			Already have an account? No email is sent.
+			<a class="font-semibold text-accent-ink" href="/login">Sign in</a> or
+			<a class="font-semibold text-accent-ink" href="/forgot-password">reset your password</a>.
 		</p>
 		{#if resent}
-			<p class="mb-4 text-sm text-muted" role="status">We sent it again.</p>
+			<p class="mb-4 text-sm text-muted" role="status">
+				If the account is waiting for confirmation, we've sent the link again.
+			</p>
 		{/if}
 		<button
 			type="button"
