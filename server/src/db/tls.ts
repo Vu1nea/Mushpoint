@@ -1,6 +1,7 @@
 // Hosts that only ever reach a database on this machine or the Docker host:
-// the dev compose database and CI's service container.
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'host.docker.internal']);
+// the dev compose database, CI's service container, and the same compose
+// database seen from a local k3d cluster (host.k3d.internal).
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'host.docker.internal', 'host.k3d.internal']);
 
 /**
  * Refuses a remote database URL that would send the password and user data
