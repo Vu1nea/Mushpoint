@@ -1,0 +1,44 @@
+# Production. TLS for the hostname is terminated at the cluster Gateway
+# (cert-manager); this app only declares the route.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Repeated from the base so the ConfigMaps generated here land there too.
+namespace: mushpoint
+resources:
+  - ../../base
+images:
+  # Pushed by CI (TODO.md, section 9); always an immutable git-SHA tag,
+  # never latest, so a rollback is a tag change and every pod runs the same build.
+  - name: mushpoint-api
+    newName: ghcr.io/vu1nea/mushpoint-api
+    newTag: REPLACE_WITH_GIT_SHA
+  - name: mushpoint-web
+    newName: ghcr.io/vu1nea/mushpoint-web
+    newTag: REPLACE_WITH_GIT_SHA
+configMapGenerator:
+  # Adds this environment's Supabase project to the base api-config.
+  # api.env and config.json are gitignored: copy them from api.example.env and
+  # config.example.json and fill them in (docs/k8s-runbook.md).
+  - name: api-config
+    behavior: merge
+    envs:
+      - api.env
+  # The SPA's runtime config, mounted over /config.json. Every browser
+  # downloads it, so nothing in it is secret; kept out of git by choice.
+  - name: web-config
+    files:
+      - config.json
+  # Supabase's CA certificate (public; download it per project, see
+  # docs/k8s-runbook.md "Database connection"). No hash suffix: a CA change is
+  # rare and goes with a restart.
+  - name: supabase-ca
+    files:
+      - supabase-ca.crt
+    options:
+      disableNameSuffixHash: true
+patches:
+  - target: { kind: HTTPRoute, name: mushpoint }
+    patch: |-
+      - op: replace
+        path: /spec/hostnames
+        value: ["mushpoint.example.com"]

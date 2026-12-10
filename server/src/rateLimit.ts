@@ -2,8 +2,8 @@ import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
 /** Requests allowed per window. Counters live in process memory, so with N
- * replicas the effective limit is up to N times higher; the ingress limit is
- * the shared backstop. */
+ * replicas the effective limit is up to N times higher. A gateway-wide limit,
+ * if the cluster has one, is the shared backstop (docs/k8s-runbook.md). */
 export interface Limits {
   /** Any /api request from one client address, per minute. */
   perIp: number;
@@ -15,9 +15,11 @@ export interface Limits {
   uploads: number;
   /** `DELETE /account` attempts by one user, per hour. */
   accountDeletes: number;
+  /** `GET /account/export` requests by one user, per hour. */
+  accountExports: number;
 }
 
-export const DEFAULT_LIMITS: Limits = { perIp: 600, probes: 120, uploads: 30, accountDeletes: 5 };
+export const DEFAULT_LIMITS: Limits = { perIp: 600, probes: 120, uploads: 30, accountDeletes: 5, accountExports: 10 };
 
 const MINUTE = 60_000;
 
@@ -40,6 +42,7 @@ export function createLimiters(limits: Limits) {
     perIp: limiter(limits.perIp, MINUTE),
     probes: limiter(limits.probes, MINUTE),
     uploads: limiter(limits.uploads, 15 * MINUTE, 'user'),
-    accountDeletes: limiter(limits.accountDeletes, 60 * MINUTE, 'user')
+    accountDeletes: limiter(limits.accountDeletes, 60 * MINUTE, 'user'),
+    accountExports: limiter(limits.accountExports, 60 * MINUTE, 'user')
   };
 }

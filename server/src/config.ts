@@ -1,7 +1,10 @@
+import { assertDatabaseTls } from './db/tls';
 import { DEFAULT_LIMITS } from './rateLimit';
 
 export interface Config {
   databaseUrl: string;
+  /** Most Postgres connections this process opens (pg pool `max`). */
+  databasePoolMax: number;
   supabaseUrl: string;
   supabaseServiceKey: string;
   port: number;
@@ -18,6 +21,15 @@ const REQUIRED = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'] as con
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const missing = REQUIRED.filter((name) => !env[name]);
   if (missing.length > 0) throw new Error(`missing environment variables: ${missing.join(', ')}`);
+
+  assertDatabaseTls(env.DATABASE_URL!, 'DATABASE_URL');
+
+  // Every replica opens up to this many connections; keep replicas x this
+  // under the database's (or the Supabase pooler's) connection limit.
+  const rawPoolMax = env.DB_POOL_MAX ?? '10';
+  if (!/^\d+$/.test(rawPoolMax) || Number(rawPoolMax) < 1) {
+    throw new Error(`DB_POOL_MAX must be a positive whole number, got ${rawPoolMax}`);
+  }
 
   const rawPort = env.PORT ?? '3000';
   const port = /^\d+$/.test(rawPort) ? Number(rawPort) : NaN;
@@ -38,6 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 
   return {
     databaseUrl: env.DATABASE_URL!,
+    databasePoolMax: Number(rawPoolMax),
     supabaseUrl: env.SUPABASE_URL!.replace(/\/+$/, ''),
     supabaseServiceKey: env.SUPABASE_SERVICE_KEY!,
     port,

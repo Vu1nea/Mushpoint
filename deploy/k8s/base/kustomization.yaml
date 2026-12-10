@@ -1,0 +1,37 @@
+# Everything Mushpoint runs, the same in every environment. Overlays in
+# ../overlays/ add what differs: image tags, hostname, Supabase project,
+# web config. Render with `kubectl kustomize deploy/k8s/overlays/<env>`.
+#
+# Not here, on purpose:
+# - The api-secrets Secret: created from a gitignored env file (see
+#   ../../secret.example.yaml and docs/k8s-runbook.md).
+# - The Gateway, TLS and load balancer: owned by the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mushpoint
+labels:
+  - pairs: { app.kubernetes.io/part-of: mushpoint }
+resources:
+  - namespace.yaml
+  - api-deployment.yaml
+  - api-service.yaml
+  - web-deployment.yaml
+  - web-service.yaml
+  - httproute.yaml
+  - networkpolicy.yaml
+  - pdb.yaml
+  - limits.yaml
+# Non-secret API settings. The name gets a hash of the contents, and the
+# Deployment's reference follows it, so changing a value rolls the API pods.
+configMapGenerator:
+  - name: api-config
+    literals:
+      - PORT=3000
+      # One proxy hop (the gateway) in front of the API, so per-IP rate limits
+      # see the real client address. The gateway must pass the client address
+      # through (see docs/k8s-runbook.md, "Client IP").
+      - TRUST_PROXY=1
+      - LOG_LEVEL=info
+      # Postgres client connections per API pod, to the transaction pooler,
+      # which shares a smaller set of server connections among them.
+      - DB_POOL_MAX=5

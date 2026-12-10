@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { deleteVisionItem, reorderVisionItems, type VisionItemView } from '$lib/api';
-	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
-	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
-	import VisionBoard from '$lib/components/VisionBoard.svelte';
-	import VisionItemDrawer from '$lib/components/VisionItemDrawer.svelte';
+	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
+	import ErrorBanner from 'mushpoint-design/svelte/ErrorBanner.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
+	import PageHeader from '$lib/components/shell/PageHeader.svelte';
+	import { button } from '$lib/components/ui';
+	import VisionBoard from '$lib/components/vision/VisionBoard.svelte';
+	import VisionItemDrawer from '$lib/components/vision/VisionItemDrawer.svelte';
 	import { optimistic } from '$lib/optimistic';
 
 	let { data } = $props();
@@ -73,16 +76,22 @@
 
 <svelte:head><title>Vision Board · Mushpoint</title></svelte:head>
 
-<header class="mb-6">
-	<h1 class="mb-1 font-display text-2xl font-bold sm:text-3xl">Vision Board</h1>
-	<p class="text-sm text-muted">Images and quotes worth seeing every day</p>
-</header>
+<PageHeader title="Vision Board">
+	{#snippet actions()}
+		<button type="button" class="{button.primary} shrink-0" onclick={addNew}>
+			<Icon name="plus" size={15} weight={2.4} />
+			Add Item
+		</button>
+	{/snippet}
+</PageHeader>
 
 {#if data.error}
-	<div class="mb-6"><ErrorBanner error={data.error} /></div>
+	<div class="page-gutter pb-4"><ErrorBanner error={data.error} /></div>
 {/if}
 {#if actionError}
-	<div class="mb-6"><ErrorBanner error={actionError} onDismiss={() => (actionError = null)} /></div>
+	<div class="page-gutter pb-4">
+		<ErrorBanner error={actionError} onDismiss={() => (actionError = null)} />
+	</div>
 {/if}
 
 <VisionBoard

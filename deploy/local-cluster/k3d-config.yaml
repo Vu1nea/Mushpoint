@@ -1,0 +1,12 @@
+# Local cluster: k3s (the same distribution as the planned servers) in Docker.
+#   k3d cluster create --config deploy/local-cluster/k3d-config.yaml
+# Host port 8080 goes to k3s's bundled Traefik, which serves the Gateway.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: mushpoint
+servers: 1
+agents: 1
+ports:
+  - port: 8080:80
+    nodeFilters: [loadbalancer]

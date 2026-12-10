@@ -22,6 +22,9 @@ export default defineConfig({
 		}
 	],
 	testMatch: '**/*.e2e.{ts,js}',
+	// One retry on CI only: every test signs in against a live Supabase project,
+	// and a slow sign-in on a shared runner (seen on Firefox) is not a code bug.
+	retries: process.env.CI ? 1 : 0,
 	// Set explicitly: Playwright only infers baseURL from a single webServer, and
 	// there are two, so page.goto('/login') would have no host.
 	use: { baseURL: 'http://localhost:4173' },
@@ -43,6 +46,23 @@ export default defineConfig({
 			name: 'pixel-7',
 			testMatch: '**/mobile.e2e.{ts,js}',
 			use: { ...devices['Pixel 7'] }
+		},
+		// The app shell on the other two engines. Only shell.e2e: it signs in as
+		// user B and only reads, so B stays empty on every project. Everything that
+		// creates data (goal delete, task list, ideas, palette search) lives in
+		// web.e2e as user A, desktop only, and cleans up after itself. web.e2e
+		// deletes user A's account (users are made once per run), so it can run in
+		// one project only. The axe scan stays on Chromium (its rules check the
+		// DOM, not the engine).
+		{
+			name: 'firefox',
+			testMatch: '**/shell.e2e.{ts,js}',
+			use: { ...devices['Desktop Firefox'] }
+		},
+		{
+			name: 'webkit',
+			testMatch: '**/shell.e2e.{ts,js}',
+			use: { ...devices['Desktop Safari'] }
 		}
 	]
 });
