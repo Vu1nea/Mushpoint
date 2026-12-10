@@ -251,9 +251,10 @@ Gateway (HTTPS listener, cert-manager certificate, HTTP-to-HTTPS redirect).
 1. In `deploy/k8s/overlays/prod/`: set the hostname in `kustomization.yaml`; create `api.env`
    and `config.json` from their `.example` files. Both are gitignored, so whoever deploys needs
    them on disk (a GitOps tool will need them from a secret manager instead).
-2. Set both image tags to the git SHA CI pushed to GHCR (`newTag`, or
-   `kustomize edit set image`). If the GHCR packages are private, the namespace needs an
-   `imagePullSecret`.
+2. Set both image tags (`newTag`) to the full git SHA CI pushed to GHCR; CI publishes every commit
+   that passes on `dev` or `main` (see [`ci-cd.md`](ci-cd.md)). GHCR packages start private: either
+   make both public on GitHub (neither image contains secrets), or give the namespace an image
+   pull secret made from a token with `read:packages`.
 3. Create `api-secrets` as above, then `kubectl apply -k deploy/k8s/overlays/prod`.
 4. Add `https://<hostname>/auth/callback` to Supabase's redirect URLs. If the app uses a custom
    Supabase domain, add it to the CSP (`app/svelte.config.js`).
@@ -312,7 +313,7 @@ kubectl apply -k deploy/k8s/overlays/local
 kubectl -n mushpoint rollout status deploy/api
 ```
 
-The web image works the same way. In production the tag is the git SHA CI pushed.
+The web image works the same way. In production the tag is the full git SHA CI pushed.
 
 ### Roll back
 

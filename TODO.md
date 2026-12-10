@@ -290,6 +290,9 @@ accessibility, then ops.
       spread over nodes, no service account token. Checked on k3d 2026-12-09
 - [ ] On a cluster whose gateway controller is not k3s Traefik, patch
       `allow-from-gateway` in that overlay (runbook "Network policies")
+- [x] CI publishes images to GHCR by git SHA, scanned first, from `dev` and `main`
+      (`images` job in `ci.yml`; runs for the first time when it lands on `dev`)
+- [ ] After the first publish: make the GHCR packages public, or add an image pull secret
 - [ ] Fill in incident contacts in the runbook
 - [x] Pick an ingress controller: Traefik via the Gateway API (bundled with k3s,
       installable on DOKS); the app ships only an `HTTPRoute`. ingress-nginx,

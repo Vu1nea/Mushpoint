@@ -7,7 +7,7 @@ namespace: mushpoint
 resources:
   - ../../base
 images:
-  # Pushed by CI (TODO.md, section 9); always an immutable git-SHA tag,
+  # Pushed by CI (docs/ci-cd.md), full 40-character SHA; always an immutable git-SHA tag,
   # never latest, so a rollback is a tag change and every pod runs the same build.
   - name: mushpoint-api
     newName: ghcr.io/vu1nea/mushpoint-api
