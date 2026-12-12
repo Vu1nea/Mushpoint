@@ -1,13 +1,13 @@
 # CI/CD pipeline
 
 What runs on every change, what blocks a merge, and what deploys. Short version: CI is thorough,
-CD does not exist yet. Images are built and scanned in CI but not pushed anywhere, and deploying
-is the manual runbook in [`k8s-runbook.md`](k8s-runbook.md).
+images that pass on `dev` or `main` are pushed to GitHub Container Registry (GHCR), and deploying
+them is the manual runbook in [`k8s-runbook.md`](k8s-runbook.md).
 
 ## Workflows
 
 Two GitHub Actions workflows run on every pull request and every push to `main` or `dev`. Both use
-`permissions: contents: read`.
+`permissions: contents: read`; only the image job can also write packages.
 
 ### `ci.yml`: does it build and work
 
@@ -18,6 +18,7 @@ Two GitHub Actions workflows run on every pull request and every push to `main` 
 | Lighthouse | Builds the app, serves it with sirv (`--single --gzip`, like nginx), runs Lighthouse CI on `/login`, `/signup`, `/forgot-password` | Accessibility must be 100. Best practices and performance warn below 0.9. Page weight over 500 KB or images over 50 KB fail. Config: `app/lighthouserc.cjs`. |
 | Dependency audit | `npm audit --audit-level=high --omit=dev` in both packages | Production dependencies only. |
 | E2E | Playwright: `web.e2e` (two users, data isolation, account deletion), `shell.e2e` (also on Firefox and WebKit), `mobile.e2e` (iPhone and Pixel), `a11y.e2e` (axe, both themes), `reflow.e2e` (320 and 640 px) | Needs a real Supabase test project. Skipped, and green, until the `E2E_*` secrets exist. Runs the API from source and the app from `vite preview`. |
+| Publish image | On pushes to `dev` and `main` only, after every job above is green: builds each image, scans it with trivy, and pushes it as `ghcr.io/vu1nea/mushpoint-{api,web}:<full commit SHA>` | Uses the built-in `GITHUB_TOKEN`. A SHA that is already published is left alone, so a tag never changes. A paused E2E Supabase project therefore blocks publishing too. |
 
 A newer push to the same branch cancels the running CI (`concurrency`).
 
@@ -77,21 +78,19 @@ Branch protection (GitHub setting, manual; `TODO.md`, section 1):
 Nothing automatically. Today a release is:
 
 1. Merge `dev` to `main` with CI green.
-2. Build the two images from that commit (`docker build server`, `docker build app`).
-3. Run the migrate Job if the release adds a migration, then roll out the new images, as in
-   [`k8s-runbook.md`](k8s-runbook.md).
+2. Wait for CI on `main` to publish both images. Their tag is the full SHA of the merge commit
+   on `main` (the workflow run's summary lists them).
+3. Put that SHA in the prod overlay and apply it, as in [`k8s-runbook.md`](k8s-runbook.md). The
+   API pods run any new migrations before they start.
 
 ## Adding CD later
 
 The pieces that are missing, in the order they would go in:
 
-1. **Push images.** On push to `main`, build both images once, tag them with the commit SHA, and
-   push to a registry (GitHub Container Registry needs no extra account). Scan that exact image
-   with trivy before pushing, instead of rebuilding in `security.yml`.
-2. **Staging deploy.** A job, gated on CI and security passing, that runs the migrate Job and
-   then `kubectl set image` on staging. Needs a staging cluster and its kubeconfig as a secret,
+1. **Staging deploy.** A job, gated on CI and security passing, that sets the image tags and runs
+   `kubectl apply -k` on staging. Needs a staging cluster and its kubeconfig as a secret,
    ideally through OIDC rather than a long-lived token.
-3. **Checks against staging.** The k6 load test (`server/load/dashboard.k6.js`) and the ZAP full
+2. **Checks against staging.** The k6 load test (`server/load/dashboard.k6.js`) and the ZAP full
    and API scans (`TODO.md`, section 3) run against staging after each deploy.
-4. **Production.** The same job behind a manual approval (a GitHub environment with required
+3. **Production.** The same job behind a manual approval (a GitHub environment with required
    reviewers), promoting the image already tested on staging rather than rebuilding it.
