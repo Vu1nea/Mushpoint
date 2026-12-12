@@ -1,0 +1,16 @@
+# Cluster-side, not part of the app: turns on Traefik's Gateway API support in
+# k3s's bundled Traefik. k3s's Helm controller merges these values into its
+# own Traefik chart. The Gateway itself is in gateway.yaml.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    providers:
+      kubernetesGateway:
+        enabled: true
+    # gateway.yaml defines the shared Gateway; don't create the chart's default one.
+    gateway:
+      enabled: false

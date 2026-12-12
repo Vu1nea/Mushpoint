@@ -1,0 +1,31 @@
+# Caps on what this namespace may take from a shared cluster, so a bad
+# rollout or a typo in a replica count cannot starve the other apps.
+#
+# Sized for a rollout: api 2 replicas + 1 surge, web 2 + 1 surge needs
+# 375m CPU and 480Mi memory requested, 1.5Gi memory limits. Raise these
+# together with replicas or resources in the Deployments.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mushpoint
+spec:
+  hard:
+    pods: "10"
+    requests.cpu: "1"
+    requests.memory: 1Gi
+    limits.memory: 2Gi
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Defaults for any container that leaves out resources (e.g. a debug pod), so
+# the quota above does not reject it, and a ceiling per container.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: mushpoint
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 50m, memory: 64Mi }
+      default: { memory: 256Mi }
+      max: { memory: 1Gi }

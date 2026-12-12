@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
@@ -63,6 +63,34 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  lighthouse:
+    name: Lighthouse (signed-out pages)
+    # Secondary accessibility signal; the axe e2e suite is the main gate.
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Placeholder Supabase values: the signed-out pages make no calls on load.
+      - run: cp static/config.example.json build/config.json
+      - run: npx --yes @lhci/cli@0.15 autorun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: app/.lighthouseci
+          retention-days: 7
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest
@@ -109,7 +137,7 @@ jobs:
         run: |
           npm ci --prefix server
           npm ci --prefix app
-          npx --prefix app playwright install --with-deps chromium
+          npx --prefix app playwright install --with-deps chromium firefox webkit
       - name: Write config
         if: env.HAS_SECRETS == 'true'
         env:
@@ -136,3 +164,62 @@ jobs:
           name: playwright-report
           path: app/playwright-report
           retention-days: 7
+
+  images:
+    name: Publish image
+    # Only for commits that landed on dev or main, and only once every job above is green.
+    if: github.event_name == 'push'
+    needs: [server, app, lighthouse, audit, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: server
+          - name: web
+            context: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # A tag never changes once pushed: rebuilding a commit can give a different image
+      # (the Dockerfiles install OS updates), so a rerun keeps the one already there.
+      - name: Check whether this commit is already published
+        id: image
+        run: |
+          ref="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mushpoint-${{ matrix.name }}:$GITHUB_SHA"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect "$ref" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        if: steps.image.outputs.exists != 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: >
+          docker build -t "$REF"
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          ${{ matrix.context }}
+      # Scans the exact image about to be pushed; security.yml scans its own build.
+      - name: trivy
+        if: steps.image.outputs.exists != 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.58.1 image --exit-code 1 --severity HIGH,CRITICAL
+          --ignore-unfixed "$REF"
+      - name: Push
+        if: steps.image.outputs.exists != 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          docker push "$REF"
+          echo "Published \`$REF\`" >> "$GITHUB_STEP_SUMMARY"

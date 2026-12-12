@@ -1,0 +1,23 @@
+# Cluster-side, not part of the app: the one shared entry point every app's
+# HTTPRoute attaches to (convention: Gateway `public` in namespace `gateway`).
+# Plain HTTP locally. On a real cluster the cluster owner adds an HTTPS
+# listener with a cert-manager certificate and redirects HTTP to it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: gateway
+spec:
+  gatewayClassName: traefik
+  listeners:
+    # Traefik's `web` entrypoint listens on 8000 inside the pod (80 on its Service).
+    - name: http
+      protocol: HTTP
+      port: 8000
+      allowedRoutes:
+        namespaces: { from: All }

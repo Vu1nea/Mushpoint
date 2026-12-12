@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config';
 
-const base = { DATABASE_URL: 'd', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k' };
+const db = 'postgres://u:p@localhost:5432/postgres';
+const base = { DATABASE_URL: db, SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k' };
 
 describe('loadConfig', () => {
   it('lists every missing variable at once', () => {
@@ -18,7 +19,8 @@ describe('loadConfig', () => {
 
   it('defaults the port to 3000 and the bucket to vision', () => {
     expect(loadConfig(base)).toEqual({
-      databaseUrl: 'd',
+      databaseUrl: db,
+      databasePoolMax: 10,
       supabaseUrl: 'https://x.supabase.co',
       supabaseServiceKey: 'k',
       port: 3000,
@@ -54,5 +56,19 @@ describe('loadConfig', () => {
 
   it.each(['0', '-5', '1.5', 'lots', ''])('rejects RATE_LIMIT_PER_IP=%s', (value) => {
     expect(() => loadConfig({ ...base, RATE_LIMIT_PER_IP: value })).toThrow(/RATE_LIMIT_PER_IP/);
+  });
+
+  it('rejects a remote DATABASE_URL without verified TLS', () => {
+    expect(() => loadConfig({ ...base, DATABASE_URL: 'postgres://u:p@db.ref.supabase.co:5432/postgres' })).toThrow(
+      /DATABASE_URL.*sslmode=verify-full/
+    );
+  });
+
+  it('reads DB_POOL_MAX when set', () => {
+    expect(loadConfig({ ...base, DB_POOL_MAX: '4' }).databasePoolMax).toBe(4);
+  });
+
+  it.each(['0', '-1', '2.5', 'many', ''])('rejects DB_POOL_MAX=%s', (value) => {
+    expect(() => loadConfig({ ...base, DB_POOL_MAX: value })).toThrow(/DB_POOL_MAX/);
   });
 });

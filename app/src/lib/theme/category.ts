@@ -28,3 +28,13 @@ export function colorForCategoryId(
 ): string {
 	return categoryColor(categories.find((category) => category.id === categoryId)?.colorToken);
 }
+
+/** A category badge: its own color as a soft fill and a hairline ring, stronger when selected. */
+export function badgeStyle(color: string | null, active = false) {
+	if (!color) {
+		return active
+			? 'background:var(--color-surface);box-shadow:inset 0 0 0 1px var(--color-content)'
+			: 'box-shadow:inset 0 0 0 1px var(--color-subtle)';
+	}
+	return `background:color-mix(in srgb, ${color} ${active ? 30 : 14}%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, ${color} ${active ? 85 : 32}%, transparent)`;
+}

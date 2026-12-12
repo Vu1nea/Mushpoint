@@ -80,6 +80,7 @@ const attacks: [string, Method, () => string, () => object | undefined][] = [
   ['delete vision item', 'delete', () => `/api/vision-items/${own.vision.id}`, () => undefined],
   // Pointing B's new records at A's parents.
   ['create goal in their category', 'post', () => '/api/goals', () => ({ ...goalBody, categoryId: own.category.id })],
+  ['create idea in their category', 'post', () => '/api/ideas', () => ({ title: 'X', note: null, tagNames: [], categoryId: own.category.id })],
   ['create subgoal under their goal', 'post', () => '/api/subgoals', () => ({ goalId: own.goal.id, title: 'S', dueDate: null })],
   ['create task under their goal', 'post', () => '/api/tasks', () => ({ ...taskBody, goalId: own.goal.id })],
   ['create task under their subgoal', 'post', () => '/api/tasks', () => ({ ...taskBody, goalId: own.goal.id, subgoalId: own.subgoal.id })]

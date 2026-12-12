@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SqlDriver } from '../db/driver';
 import { createTestDb, TEST_TZ, type TestDb } from '../testSupport/db';
+import * as category from './category';
 import * as goal from './goal';
 import * as idea from './idea';
 import type { GoalInput, IdeaInput } from '../types';
@@ -36,6 +37,39 @@ function goalInput(title: string): GoalInput {
 }
 
 describe('idea', () => {
+	const newCategory = () => category.create(driver, { name: `Cat ${randomUUID()}`, colorToken: null });
+
+	it('stores a category, keeps it when an update leaves it out, and clears it on null', async () => {
+		const { id: categoryId } = await newCategory();
+		const created = await idea.create(driver, { ...ideaInput('Sorted'), categoryId });
+		expect(created.categoryId).toBe(categoryId);
+
+		expect((await idea.update(driver, created.id, ideaInput('Renamed'))).categoryId).toBe(categoryId);
+		const cleared = await idea.update(driver, created.id, { ...ideaInput('Renamed'), categoryId: null });
+		expect(cleared.categoryId).toBeNull();
+	});
+
+	it('has no category unless given one', async () => {
+		expect((await idea.create(driver, ideaInput('Loose'))).categoryId).toBeNull();
+	});
+
+	it('rejects an unknown category', async () => {
+		await expect(
+			idea.create(driver, { ...ideaInput('Bad'), categoryId: 999999999 })
+		).rejects.toMatchObject({ kind: 'not_found' });
+		const kept = await idea.create(driver, ideaInput('Good'));
+		await expect(
+			idea.update(driver, kept.id, { ...ideaInput('Good'), categoryId: 999999999 })
+		).rejects.toMatchObject({ kind: 'not_found' });
+	});
+
+	it('keeps an idea, without a category, when its category is deleted', async () => {
+		const { id: categoryId } = await newCategory();
+		const created = await idea.create(driver, { ...ideaInput('Orphan'), categoryId });
+		await category.remove(driver, categoryId);
+		expect((await idea.get(driver, created.id)).categoryId).toBeNull();
+	});
+
 	it('creates an idea with tags', async () => {
 		const created = await idea.create(driver, ideaInput('Learn Rust', ['cs', 'winter break']));
 		expect(created.title).toBe('Learn Rust');

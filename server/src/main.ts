@@ -10,7 +10,7 @@ import { DEFAULT_LIMITS } from './rateLimit';
 import { shutdown } from './shutdown';
 
 const config = loadConfig(process.env);
-const pool = createPool(config.databaseUrl);
+const pool = createPool(config.databaseUrl, config.databasePoolMax);
 const verify = createVerifier({
   getKey: createRemoteJWKSet(new URL(`${config.supabaseUrl}/auth/v1/.well-known/jwks.json`)),
   issuer: `${config.supabaseUrl}/auth/v1`,

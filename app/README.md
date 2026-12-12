@@ -20,6 +20,10 @@ npm run dev
 
 The app runs on `http://localhost:5173`. The Vite dev server forwards every `/api` request to the API on port 3000.
 
+If the editor marks every `$lib/...` or `./$types` import as an error, `.svelte-kit/` has not been generated yet. `npm install` runs `svelte-kit sync`; run `npx svelte-kit sync` yourself after a clean, then restart the TypeScript/Svelte language server. Open the `app/` folder (or a workspace containing it) so the editor finds `app/tsconfig.json`.
+
+Measure performance on `npm run build` + `npm run preview`, never on `npm run dev`: the dev server sends unminified, uncached modules, so Lighthouse reports megabytes that production never ships.
+
 The `config.json` values are safe to ship to the browser. The anon key only allows what an anonymous visitor can do. Never put the Supabase service key in this file.
 
 ### Configure Supabase sign-in
@@ -63,8 +67,9 @@ The end-to-end run confirms users through the admin API and never opens an email
 1. **Sign up with real email confirmation**: sign up with an inbox you can read, open the confirmation link in the same browser, and pick a username. You should land signed in.
 2. **Password reset**: click **Forgot password** on `/login`, open the emailed link, and set a new password. Sign in with the new password, then confirm the old one fails.
 3. **Email change**: change the email in **Settings**. The pending address shows as waiting for confirmation. Confirm from both inboxes, then sign in with the new address.
-4. **Delete account**: in **Settings**, the confirm button stays disabled until you type the account email. Deleting lands on `/login` with “Your account was deleted.” The old credentials no longer sign in.
-5. **Reload a signed-in page**: on `/goals`, `/tasks`, and `/settings`, reload and open the page in a new tab. Each page loads its data without an error banner.
+4. **Download your data**: in **Settings**, **Download my data** saves `mushpoint-export-<date>.json`. Open one image link from it in a private window; it should load.
+5. **Delete account**: in **Settings**, the confirm button stays disabled until you type the account email. Deleting lands on `/login` with “Your account was deleted.” The old credentials no longer sign in.
+6. **Reload a signed-in page**: on `/goals`, `/tasks`, and `/settings`, reload and open the page in a new tab. Each page loads its data without an error banner.
 
 ## How sign-in reaches the API
 
@@ -126,7 +131,7 @@ sequenceDiagram
     end
 ```
 
-The numbered steps are explained in detail in [`docs/auth.md`](../docs/auth.md):
+[`docs/auth.md`](../docs/auth.md) explains the numbered steps in detail:
 
 - **Steps 4 to 6, the email link**: [Email links and the PKCE callback](../docs/auth.md#email-links-and-the-pkce-callback)
 - **Steps 10 to 13, the token**: [Getting and refreshing the access token](../docs/auth.md#getting-and-refreshing-the-access-token)
@@ -161,7 +166,7 @@ flowchart TD
     prof -->|API down or other error| errView[Error view with Try again]
 ```
 
-These parts of the flowchart are explained in detail in [`docs/auth.md`](../docs/auth.md):
+[`docs/auth.md`](../docs/auth.md) explains these parts of the flowchart in detail:
 
 - **The whole guard, and the `401 other` branch**: [Handling a 401 in the browser](../docs/auth.md#handling-a-401-in-the-browser)
 - **The `finishDeletion` branch**: [Deleting an account](../docs/auth.md#deleting-an-account)
@@ -178,11 +183,16 @@ Each folder under `src` has one job:
 
 ```text
 src/lib/auth/         Supabase session (sign-in, callback, token) and public-route rules
-src/lib/api/          the one interface routes/components use; one HTTP call per function
+src/lib/api/          the one interface routes/components use; one module per resource,
+                      one HTTP call per function, all re-exported from index.ts
 src/lib/images.ts     vision image upload (type/size checked before it is sent)
 src/lib/theme/        active theme store, persisted via the API and mirrored to localStorage
 src/lib/icons/        logical icon names resolved per theme
-src/lib/components/   UI components
+src/lib/components/   UI components, one folder per feature:
+  ui/                 generic building blocks (Icon, Select, FormModal, ...); ui/index.ts
+                      holds the shared class helpers imported as $lib/components/ui
+  shell/              app frame: mobile bars and menu, sidebar user, theme switch
+  dashboard/ goals/ tasks/ streaks/ ideas/ vision/ account/
 src/routes/           one folder per screen
 static/config.json    runtime config (API base URL, Supabase project), loaded at startup
 ```
@@ -191,7 +201,7 @@ static/config.json    runtime config (API base URL, Supabase project), loaded at
 
 These rules shape how the screens behave and aren't obvious from the UI:
 
-- **Progress is calcuated**: a goal averages its direct children. Subgoals and directly linked tasks weigh the same, and a subgoal's own value is the average of its tasks. A task counts only when `done`; `in_progress` counts as 0.
+- **Progress is calculated**: a goal averages its direct children. Subgoals and directly linked tasks weigh the same, and a subgoal's own value is the average of its tasks. A task counts only when `done`; `in_progress` counts as 0.
 - **Status is separate from progress**: completing or archiving a goal is an explicit user action, so progress can sit at 100% while the goal stays active.
 - **Images go through the server**: the client uploads images of up to 5&nbsp;MB to the server, which stores them and returns a signed URL that expires after 1 hour. The server also removes an image when its vision item drops or replaces it, so the client never deletes files.
 - **Themes come from the design package**: themes are CSS custom properties from `mushpoint-design/css/theme.css`, imported in `src/routes/layout.css`, and mapped to Tailwind utilities such as `bg-surface` and `text-muted`. To add a theme, add it to the design package, add one entry to `THEMES` in `src/lib/theme/theme.svelte.ts`, and add one to the server's allow-list. Components must not hardcode colors.

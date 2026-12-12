@@ -1,0 +1,19 @@
+# Voluntary disruptions (node drains, cluster upgrades) leave at least one
+# pod of each serving. Does not cover crashes; replicas and probes do that.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: api }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: web }

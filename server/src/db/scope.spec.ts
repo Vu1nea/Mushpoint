@@ -41,7 +41,7 @@ describe('withUser', () => {
       const cats = await db.select<{ name: string }>('SELECT name FROM categories ORDER BY id');
       expect(cats.map((c) => c.name)).toEqual(['Work', 'Gym', 'School', 'Side Projects', 'Social']);
       const settings = await db.select<{ active_theme: string; streak_grace_days: number }>('SELECT * FROM settings');
-      expect(settings).toMatchObject([{ active_theme: 'nocturne', streak_grace_days: 2 }]);
+      expect(settings).toMatchObject([{ active_theme: 'nocturne', streak_grace_days: 0 }]);
     });
   });
 

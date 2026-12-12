@@ -75,3 +75,12 @@ server/node_modules
 server/dist
 server/.env
 !server/package-lock.json
+playwright-report
+
+# Kubernetes secrets filled in from deploy/secret.example.yaml
+deploy/secret.yaml
+deploy/*.env
+# Per-environment Supabase project and key; copied from the *.example files.
+deploy/k8s/overlays/*/config.json
+deploy/k8s/overlays/*/api.env
+ideas-expansion.md

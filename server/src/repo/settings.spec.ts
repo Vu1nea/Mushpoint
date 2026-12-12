@@ -32,9 +32,9 @@ describe('settings', () => {
 		expect((await settings.get(driver)).activeTheme).toBe('nocturne');
 	});
 
-	it('the grace period starts at two days', async () => {
-		expect((await settings.get(driver)).streakGraceDays).toBe(2);
-		expect(await settings.graceDays(driver)).toBe(2);
+	it('the grace period starts at zero days', async () => {
+		expect((await settings.get(driver)).streakGraceDays).toBe(0);
+		expect(await settings.graceDays(driver)).toBe(0);
 	});
 
 	it('the grace period can be changed within range', async () => {
@@ -45,6 +45,6 @@ describe('settings', () => {
 	it('rejects a grace period outside zero to seven', async () => {
 		await expect(settings.setGraceDays(driver, 8)).rejects.toMatchObject({ kind: 'validation' });
 		await expect(settings.setGraceDays(driver, -1)).rejects.toMatchObject({ kind: 'validation' });
-		expect((await settings.get(driver)).streakGraceDays).toBe(2);
+		expect((await settings.get(driver)).streakGraceDays).toBe(0);
 	});
 });

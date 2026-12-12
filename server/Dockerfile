@@ -20,7 +20,9 @@ WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-USER node
+# Numeric uid of the image's `node` user: Kubernetes' runAsNonRoot can only
+# verify a number, and refuses to start a container whose USER is a name.
+USER 1000
 EXPOSE 3000
 # The same image runs migrations with: node dist/db/migrateCli.js
 CMD ["node", "dist/main.js"]

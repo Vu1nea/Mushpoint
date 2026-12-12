@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import mushIcon from '$lib/assets/mush-icon.png';
+	import Sheet from 'mushpoint-design/svelte/Sheet.svelte';
+	import mushIcon from '$lib/assets/mush-icon.webp';
 	import { button } from '$lib/components/ui';
 
 	const notFound = $derived(page.status === 404);
@@ -15,10 +16,12 @@
 <svelte:head><title>{notFound ? 'Not found' : 'Error'} · Mushpoint</title></svelte:head>
 
 <div class="mp-enter flex min-h-[70vh] items-center justify-center">
-	<div class="flex max-w-md flex-col items-center text-center">
+	<Sheet class="flex w-full max-w-md flex-col items-center p-6 text-center sm:p-8">
 		<img
 			src={mushIcon}
 			alt=""
+			width="80"
+			height="80"
 			aria-hidden="true"
 			class="error-mascot mb-4 size-20 rounded-full object-cover"
 		/>
@@ -52,7 +55,7 @@
 				</button>
 			{/if}
 		</div>
-	</div>
+	</Sheet>
 </div>
 
 <style>
